@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "serivo"
+version = "0.1.0"
+requires-python = ">=3.11"
+
+authors = [{name = "my name", email = "my@email.com"}]
+readme = "README.md"
+license = "MIT"
+
+
+[project.optional-dependencies]
+dev = [
+   "pandas",
+   "odfpy",
+]
+
+[project.scripts]
+serivo = "serivo.main:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}

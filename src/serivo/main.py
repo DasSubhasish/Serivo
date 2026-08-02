@@ -1,0 +1,129 @@
+from . import data_loader as dl
+import pandas as pd
+import random
+import time
+
+
+#-----------------------------------------------------------------------------
+
+def main():
+
+  #------------------------------------------
+  while True:
+  
+      mode = input(
+  '''Choose mode:
+  
+  [1] Vocabulary only
+  [2] Vocabulary + passage
+  [3] Exit
+  
+  '''
+  )
+  
+      if mode == '1':
+          practice_vocabulary_mode()
+  
+      elif mode == '2':
+          practice_passage_mode()
+  
+      elif mode == '3':
+          break
+  
+      else:
+          print("Invalid choice")
+  
+  
+
+def practice_vocabulary_mode():
+   
+  file = dl.get_datafile()
+  vocab = dl.load_data(file, "Vocab_rand")
+
+  tot_words = len(vocab)
+
+  print('We have a total of {} words for practice'.format(tot_words))
+
+  while True:
+    menu_opt = input(''' Choose to practice:
+  [1] all 
+  [2] partly
+  '''
+  )
+    if menu_opt == '1':
+      wstart = 1
+      wstop = tot_words
+    elif menu_opt == '2':
+      wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
+      while ((wstop <= wstart) or (wstop > tot_words)):
+        print('*Numbers must be between {} and {}'.format(1,tot_words))
+        wstart, wstop = map(int, input(" Try again <start> <end>: ").split())
+    else:
+      continue
+  
+    direction = input(
+  '''Choose direction:
+  [1] English -> German
+  [2] German -> English
+  '''
+  )
+  
+    if direction == '1':
+        eng2ger = True
+    elif direction == '2':
+        eng2ger = False
+    else:
+        print("Invalid option")
+        continue
+   
+    round_choice = input(
+    '''Choose repetitions (5/10 or so on): ''')
+    
+    rounds = int(round_choice)
+
+    random_practice(vocab, wstart,wstop, eng2ger, rounds)
+   
+
+def random_practice(vocab, wstart=1, wstop=1, eng2ger=True, rounds=5):
+
+    indices = list(range(wstart-1,wstop))
+    for _ in range(rounds):
+      random.shuffle(indices)
+
+      for index in indices:
+        row = vocab.iloc[index]
+        ger = row["German"]
+        eng = row["English"]
+        if eng2ger is True:
+          english2german(eng, ger)
+        else:
+          german2english(ger, eng)
+   
+
+def english2german(english, german):
+   #print('English {}'.format(english), end='')
+   print('E {}'.format(english), end='')
+   input(" ")
+   #print('German  {}'.format(german), end='\n')
+   print('G {}'.format(german), end='\n')
+   time.sleep(2)
+   print()
+ 
+
+def german2english(german, english):
+   #print('German  {}'.format(german), end='')
+   print('G {}'.format(german), end='')
+   input(" ")
+   #print('English {}'.format(english), end='\n')
+   print('E {}'.format(english), end='\n')
+   time.sleep(2)
+   print()
+ 
+
+def practice_passage_mode():
+   print("working in progress")
+   return
+ 
+
+if __name__ == "__main__":
+  main()
