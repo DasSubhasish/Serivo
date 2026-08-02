@@ -1,4 +1,5 @@
 from . import data_loader as dl
+from . import database as db
 import pandas as pd
 import random
 import time
@@ -37,8 +38,12 @@ def main():
 
 def practice_vocabulary_mode():
    
-  file = dl.get_datafile()
-  vocab = dl.load_data(file, "Vocab_rand")
+  #reading from .ods file
+  #file = dl.get_datafile()
+  #vocab = dl.load_data(file, "Vocab_rand")
+
+  #reading from MYSQL database
+  vocab = db.fetch_vocabulary()
 
   tot_words = len(vocab)
 
@@ -90,15 +95,24 @@ def random_practice(vocab, wstart=1, wstop=1, eng2ger=True, rounds=5):
     for _ in range(rounds):
       random.shuffle(indices)
 
+      #reading from pandas dataframe (for .ods file)
+      #for index in indices:
+      #  row = vocab.iloc[index]
+      #  ger = row["German"]
+      #  eng = row["English"]
+      #  if eng2ger is True:
+      #    english2german(eng, ger)
+      #  else:
+      #    german2english(ger, eng)
+   
+      #reading from list of tuples (for mysql)
       for index in indices:
-        row = vocab.iloc[index]
-        ger = row["German"]
-        eng = row["English"]
+        eng, ger = vocab[index]
         if eng2ger is True:
           english2german(eng, ger)
         else:
           german2english(ger, eng)
-   
+ 
 
 def english2german(english, german):
    #print('English {}'.format(english), end='')

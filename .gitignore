@@ -7,4 +7,6 @@ myvenv/
 *.bk
 *.bak
 
-mysqlconfig.py
+.env
+
+test_run*

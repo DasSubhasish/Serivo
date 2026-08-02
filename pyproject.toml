@@ -12,6 +12,9 @@ authors = [{name = "my name", email = "my@email.com"}]
 readme = "README.md"
 license = "MIT"
 
+dependencies = [
+    "mysql-connector-python"
+]
 
 [project.optional-dependencies]
 dev = [
