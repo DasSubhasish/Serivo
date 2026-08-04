@@ -17,7 +17,7 @@ def main():
   
   [1] Vocabulary only
   [2] Vocabulary + passage
-  [3] Exit
+  [0] Exit
   
   '''
   )
@@ -28,7 +28,7 @@ def main():
       elif mode == '2':
           practice_passage_mode()
   
-      elif mode == '3':
+      elif mode == '0':
           break
   
       else:
@@ -135,9 +135,62 @@ def german2english(german, english):
  
 
 def practice_passage_mode():
-   print("working in progress")
-   return
- 
+   file = dl.get_datafile()
+   passages = dl.load_data(file, "Passages")
+
+   show_passages(passages)
+
+   while True:
+     try:
+       passage_id = int(input("\nChoose passage number: "))
+       if passage_id == 0:
+         return
+
+       selected_passages = passages[
+          passages["PassageID"] == passage_id
+       ]
+
+       if selected_passages.empty:
+         print("Passage not found")
+         continue
+
+       passage_title = selected_passages["Title"].iloc[0]
+       passage_text_de = selected_passages["GermanText"].iloc[0]
+       passage_text_en = selected_passages["EnglishText"].iloc[0]
+
+     except ValueError:
+       print("Invalid passage number")
+       continue
+     
+     while True:
+       direction = input(
+       """Choose direction:
+       [1] English -> German
+       [2] German -> English
+       """
+       )
+       try:
+         direction = int(direction)
+         if direction == 1:
+           english2german(passage_text_en, passage_text_de)
+         elif direction == 2:
+           german2english(passage_text_de, passage_text_en)
+         else:
+           print("Invalid choice")
+           continue
+         break
+       except ValueError:
+         print("Invalid choice")
+         continue
+
+     print("-----------------")
+     show_passages(passages)
+
+def show_passages(passages):
+    print("\nAvailable passages:")
+    for _, row in passages.iterrows():
+        print(f"{row['PassageID']} - {row['Title']}")
+    print("0 - Exit this mode")
 
 if __name__ == "__main__":
   main()
