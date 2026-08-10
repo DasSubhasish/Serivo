@@ -43,53 +43,82 @@ def practice_vocabulary_mode():
   #vocab = dl.load_data(file, "Vocab_rand")
 
   #reading from MYSQL database
-  vocab = db.fetch_vocabulary()
+  vocabularies = db.fetch_vocabulary()
 
-  tot_words = len(vocab)
+  tot_words = len(vocabularies)
 
   print('We have a total of {} words for practice'.format(tot_words))
 
   while True:
     menu_opt = input(''' Choose to practice:
-  [1] all 
-  [2] partly
-  '''
-  )
-    if menu_opt == '1':
-      wstart = 1
-      wstop = tot_words
-    elif menu_opt == '2':
-      wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
-      while ((wstop <= wstart) or (wstop > tot_words)):
-        print('*Numbers must be between {} and {}'.format(1,tot_words))
-        wstart, wstop = map(int, input(" Try again <start> <end>: ").split())
-    else:
-      continue
-  
-    direction = input(
-  '''Choose direction:
-  [1] English -> German
-  [2] German -> English
-  '''
-  )
-  
-    if direction == '1':
-        eng2ger = True
-    elif direction == '2':
-        eng2ger = False
-    else:
-        print("Invalid option")
+    [1] All 
+    [2] Partly
+    [0] Exit
+    '''
+    )
+    try:
+      menu_opt = int(menu_opt)
+      if menu_opt == 0:
+        return
+      elif menu_opt == 1:
+        wstart = 1
+        wstop = tot_words
+        get_direction(vocabularies, wstart, wstop)
+      elif menu_opt == 2:
+        wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
+        while ((wstop <= wstart) or (wstop > tot_words)):
+          print('*Numbers must be between {} and {}'.format(1,tot_words))
+          wstart, wstop = map(int, input(" Try again <start> <end>: ").split())
+        get_direction(vocabularies, wstart, wstop)
+      else:
         continue
-   
-    round_choice = input(
-    '''Choose repetitions (5/10 or so on): ''')
+    except ValueError:
+      print("Invalid choice")
     
-    rounds = int(round_choice)
+       
+def get_direction(vocabularies, wstart, wstop):   
 
-    random_practice(vocab, wstart,wstop, eng2ger, rounds)
+  while True:
+    direction = input(
+    '''Choose direction:
+    [1] English -> German
+    [2] German -> English
+    [0] Exit
+    '''
+    )
+    try: 
+      direction = int(direction)
+      if direction == 0:
+         return
+      elif direction == 1:
+          display_function = english2german
+      elif direction == 2:
+          display_function = german2english
+      else:
+          print("Invalid choice")
+          continue
+    except ValueError:
+      print("Invalid choice")
+      continue
+   
+    while True:
+      round_choice = input(
+      '''Choose repetitions (1/2/3/...): ''')
+      try:
+        rounds = int(round_choice)
+
+        if rounds <= 0:
+          print("Invalid choice: must be greater than 0")
+          continue
+
+        break
+      except ValueError:
+        print("Invalid choice: must be an integer")
+
+    random_practice(vocabularies, display_function, wstart, wstop, rounds)
    
 
-def random_practice(vocab, wstart=1, wstop=1, eng2ger=True, rounds=5):
+def random_practice(vocab, display_function, wstart=1, wstop=1, rounds=5):
 
     indices = list(range(wstart-1,wstop))
     for _ in range(rounds):
@@ -108,10 +137,13 @@ def random_practice(vocab, wstart=1, wstop=1, eng2ger=True, rounds=5):
       #reading from list of tuples (for mysql)
       for index in indices:
         eng, ger = vocab[index]
-        if eng2ger is True:
-          english2german(eng, ger)
+        if display_function == english2german:
+          display_function(eng, ger)
+        elif display_function == german2english:
+          display_function(ger, eng)
         else:
-          german2english(ger, eng)
+          print("Problem in display function")  
+          return
  
 
 def english2german(english, german):
