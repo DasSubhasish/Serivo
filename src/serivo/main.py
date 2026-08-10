@@ -15,8 +15,8 @@ def main():
       mode = input(
   '''Choose mode:
   
-  [1] Vocabulary only
-  [2] Vocabulary + passage
+  [1] Vocabulary
+  [2] Passage
   [0] Exit
   
   '''
@@ -135,62 +135,74 @@ def german2english(german, english):
  
 
 def practice_passage_mode():
-   file = dl.get_datafile()
-   passages = dl.load_data(file, "Passages")
-
-   show_passages(passages)
+   #file = dl.get_datafile()
+   #passages = dl.load_data(file, "Passages")
 
    while True:
+     direction = input(
+     """Choose direction:
+     [1] English -> German
+     [2] German -> English
+     [0] Exit
+     """
+     )
      try:
-       passage_id = int(input("\nChoose passage number: "))
-       if passage_id == 0:
+       direction = int(direction)
+       if direction == 0:
+         return
+       get_passage(direction)
+     except ValueError:
+         print("Invalid choice")
+
+
+
+def get_passage(direction):
+   if direction == 1:
+     lang = 'en'
+     titles = db.fetch_passage_titles(lang)
+     display_function = english2german
+   elif direction == 2:
+     lang = 'de'
+     titles = db.fetch_passage_titles(lang)
+     display_function = german2english
+   else:
+         print("Invalid choice")
          return
 
-       selected_passages = passages[
-          passages["PassageID"] == passage_id
-       ]
+   while True:
+      show_titles(titles)
+      try:
+        passage_id = int(input("\nChoose passage number: "))
+        if passage_id == 0:
+          return
+        texts = get_texts(passage_id, lang)
+        if not texts:
+          continue
+        text1, text2 = texts
+        display_function(text1, text2)
+      except ValueError:
+        print("Invalid choice")
 
-       if selected_passages.empty:
-         print("Passage not found")
-         continue
-
-       passage_title = selected_passages["Title"].iloc[0]
-       passage_text_de = selected_passages["GermanText"].iloc[0]
-       passage_text_en = selected_passages["EnglishText"].iloc[0]
-
-     except ValueError:
-       print("Invalid passage number")
-       continue
      
-     while True:
-       direction = input(
-       """Choose direction:
-       [1] English -> German
-       [2] German -> English
-       """
-       )
-       try:
-         direction = int(direction)
-         if direction == 1:
-           english2german(passage_text_en, passage_text_de)
-         elif direction == 2:
-           german2english(passage_text_de, passage_text_en)
-         else:
-           print("Invalid choice")
-           continue
-         break
-       except ValueError:
-         print("Invalid choice")
-         continue
+def get_texts(passage_id, lang):
+          rows_matched = db.fetch_passage_pair(passage_id, lang)
+          if not rows_matched:
+            print("Passage not found")
+            return None
+          text1, lang1, text2, lang2 = rows_matched[0]
+          if lang1 == lang:
+             return text1, text2
+          elif lang2 == lang:
+             return text2, text1
+          return None
 
-     print("-----------------")
-     show_passages(passages)
 
-def show_passages(passages):
+def show_titles(titles):
     print("\nAvailable passages:")
-    for _, row in passages.iterrows():
-        print(f"{row['PassageID']} - {row['Title']}")
+    for passage_id, title in titles:
+        print(f"{passage_id} - {title}")
     print("0 - Exit this mode")
+
 
 if __name__ == "__main__":
   main()

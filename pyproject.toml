@@ -13,7 +13,8 @@ readme = "README.md"
 license = "MIT"
 
 dependencies = [
-    "mysql-connector-python"
+    "mysql-connector-python",
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]
