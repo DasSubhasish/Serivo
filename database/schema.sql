@@ -87,11 +87,11 @@ CREATE TABLE phrase_translations (
     UNIQUE KEY (phrase_id, translated_phrase_id),
     KEY (translated_phrase_id),
 
-    CONSTRAINT phrase_translations_ibfk_1
+    CONSTRAINT fk_phrase_translations_phrase
         FOREIGN KEY (phrase_id)
         REFERENCES phrases (id),
 
-    CONSTRAINT phrase_translations_ibfk_2
+    CONSTRAINT fk_phrase_translations_translated
         FOREIGN KEY (translated_phrase_id)
         REFERENCES phrases (id)
 );
