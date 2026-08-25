@@ -212,6 +212,29 @@ def get_passage(direction):
           continue
         text1, text2 = texts
         display_function(text1, text2)
+        
+        passage_vocabulary_language = 'en'
+        if passage_vocabulary_language != lang:
+          passage_pairs_relation = db.fetch_passage_pair_id(passage_id, lang)
+          pid1 , lang1, pid2 , lang2 = passage_pairs_relation[0]
+          if pid1 == passage_id and  lang1 == lang:
+            pid_in_default_lang = pid2
+          else:
+            pid_in_default_lang = pid1
+          
+          vocabulary = db.fetch_passage_vocabulary(pid_in_default_lang, passage_vocabulary_language)
+          print("\n Important vocabulary: ")
+          for default_lang, other_lang in vocabulary:
+            print(f" {other_lang} - {default_lang}")
+        else:
+            pid_in_default_lang = passage_id
+            vocabulary = db.fetch_passage_vocabulary(pid_in_default_lang, passage_vocabulary_language)
+            print("\n Important vocabulary: ")
+            for default_lang, other_lang in vocabulary:
+              print(f" {default_lang} - {other_lang}")
+        print()
+
+        
       except ValueError:
         print("Invalid choice")
 

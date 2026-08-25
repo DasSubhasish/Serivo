@@ -38,6 +38,47 @@ The database must contain the tables required by Serivo, including:
 - passages
 - passage_translations
 - passage_vocabulary
+- phrases
+- phrase_translations
+- word_phrases
+
+## Database Data Conventions
+
+When adding data manually to the database, follow these conventions.
+
+### Word translations
+
+In `word_translations`:
+
+- `word_id` = word in any language other than English
+- `translated_word_id` = English word
+
+Always insert word translations in **other language -> English** direction.
+
+In phrase_translations:
+
+phrase_id = phrase in any language other than English
+translated_phrase_id = English phrase
+
+Always insert phrase translations in **other language -> English** direction.
+
+In passage_translations:
+
+passage_id = passage in language other than English
+translated_passage_id = English passage
+
+Always insert passage translations in **other -> English** direction.
+
+In passage_vocabulary:
+
+passage_id = the passage being studied
+word_id = a vocabulary word in the same language as the passage
+
+Therefore:
+
+For a German passage, insert German vocabulary.
+For an English passage, insert English vocabulary.
+
 
 ### Python connection
 
