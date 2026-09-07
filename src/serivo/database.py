@@ -31,7 +31,7 @@ def query_passage_vocabulary(cursor, pid, lang):
    """
        
    query = """
-     SELECT w1.word, w2.word
+     SELECT w1.id, w1.word, w2.word
      FROM passage_vocabulary AS pv
      JOIN words AS w1 ON pv.word_id = w1.id
      JOIN word_translations AS wt ON (w1.id = wt.word_id
@@ -138,14 +138,41 @@ def fetch_vocabulary():
 def query_vocab_pairs(cursor):
   query = """
    SELECT
-     w1.word AS german,
-     w2.word AS english
+     w1.id,
+     w2.id,
+     w1.word,
+     w2.word
    FROM word_translations AS wt
    JOIN words AS w1 ON wt.word_id = w1.id
    JOIN words AS w2 ON wt.translated_word_id = w2.id
   """
   cursor.execute(query)
   return cursor.fetchall()
+
+
+def fetch_a_vocab_pairs_id(word_id):
+  conn = get_connection()
+  cursor = conn.cursor()
+
+  try:
+    return query_a_vocab_pairs_id(cursor, word_id)
+  finally:
+    cursor.close()
+    conn.close()
+
+
+def query_a_vocab_pairs_id(cursor, word_id):
+  query = """
+   SELECT
+        wt.translated_word_id,
+        wt.word_id 
+   FROM word_translations AS wt
+   WHERE (wt.word_id = %s) OR (wt.translated_word_id = %s)
+  """
+
+  cursor.execute(query, (word_id, word_id))
+  return cursor.fetchall()
+
 
 def query_words(cursor):
   query = """
@@ -154,5 +181,31 @@ def query_words(cursor):
   cursor.execute(query)
   return cursor.fetchall()
   
- 
+def fetch_word_phrases(word_id):
+  conn = get_connection()
+  cursor = conn.cursor()
+  
+  try:
+    return query_word_phrases(cursor, word_id)
+  finally:
+    cursor.close()
+    conn.close()
+
+#def query_word_phrases(cursor, word_id_ln1, word_id_ln2):
+def query_word_phrases(cursor, word_id):
+  query = """
+    SELECT
+      p1.phrase,
+      p2.phrase
+    FROM word_phrases AS wp
+    JOIN word_translations as wt ON (wp.word_id = wt.word_id
+        OR wp.word_id = wt.translated_word_id)
+    JOIN phrases AS p1 ON wp.phrase_id = p1.id
+    JOIN phrase_translations AS pt ON p1.id = pt.phrase_id
+    JOIN phrases AS p2 ON pt.translated_phrase_id = p2.id
+    WHERE wt.word_id = %s OR wt.translated_word_id = %s
+  """
+
+  cursor.execute(query, (word_id, word_id))
+  return cursor.fetchall()
 
