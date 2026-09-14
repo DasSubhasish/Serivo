@@ -44,6 +44,7 @@ def practice_vocabulary_mode():
 
   #reading from MYSQL database
   vocabulary_pairs = db.fetch_vocabulary()
+  ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
   tot_words = len(vocabulary_pairs)
 
@@ -135,8 +136,7 @@ def random_practice(vocabulary_pairs, display_function, phrase_choice, wstart=1,
 
     indices = list(range(wstart-1,wstop))
 
-    ids = [item[:2] for item in vocabulary_pairs]
-    vocabs = [item[2:] for item in vocabulary_pairs]
+    ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
     if phrase_choice == 'y' or phrase_choice == 'yes':
       for _ in range(rounds):
@@ -338,6 +338,12 @@ def show_titles(titles):
         print(f"{passage_id} - {title}")
     print("0 - Exit this mode")
 
+
+def split_vocabulary_pairs(vocabulary_pairs):
+   ids = [item[:2] for item in vocabulary_pairs]
+   vocabs = [item[2:] for item in vocabulary_pairs]
+
+   return ids, vocabs
 
 if __name__ == "__main__":
   main()
