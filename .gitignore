@@ -10,3 +10,5 @@ myvenv/
 .env
 
 test_run*
+
+info_docs*

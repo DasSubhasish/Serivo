@@ -249,7 +249,6 @@ def get_passage(direction):
    else:
          print("Invalid choice")
          return
-
    while True:
       show_titles(titles)
       try:
@@ -261,15 +260,8 @@ def get_passage(direction):
           continue
         text1, text2 = texts
         display_function(text1, text2)
-        
         while True:
-          display_choice = input(
-          """What would you like to see?
-          [1] Important vocabulary
-          [2] Important vocabulary + phrases
-          [0] Back
-          """
-          )
+          display_choice = get_passage_display_choice()
           try:
             display_choice = int(display_choice)
             if display_choice == 1 or display_choice == 2:
@@ -317,6 +309,16 @@ def get_passage(direction):
                   
       except ValueError:
         print("Invalid choice")
+
+
+def get_passage_display_choice():
+   return input(
+          """What would you like to see?
+          [1] Important vocabulary
+          [2] Important vocabulary + phrases
+          [0] Back
+          """
+          )
 
      
 def get_texts(passage_id, lang):
