@@ -97,20 +97,20 @@ def test_random_practice_german_to_english(monkeypatch):
 
 @patch("serivo.main.db.fetch_passage_vocabulary")
 @patch("serivo.main.db.fetch_passage_pair")
+@patch("serivo.main.db.fetch_passage_titles")
 #@patch("builtins.input", return_value="1")
 @patch("builtins.input", side_effect=["1","1","0"])
-#@patch("serivo.main.db.fetch_passage_titles")
 def test_get_passage_english(
-#     mock_fetch_pt, 
      mock_input, 
+     mock_fetch_pt,
      mock_fetch_pp,
      mock_fetch_pv,
      monkeypatch
    ):
 
-#  mock_fetch_pt.return_value = [
-#   (1, "Title 1 in English")
-#  ]
+  mock_fetch_pt.return_value = [
+   (1, "Title 1 in English")
+  ]
   
   mock_fetch_pp.return_value = [
     ("I am writing Hello world passage", "en", "Ich schreibe den Hallo Welt Text", "de")
@@ -145,15 +145,22 @@ def test_get_passage_english(
 @patch("serivo.main.db.fetch_passage_pair_id")
 @patch("serivo.main.db.fetch_passage_vocabulary")
 @patch("serivo.main.db.fetch_passage_pair")
+@patch("serivo.main.db.fetch_passage_titles")
 @patch("builtins.input", side_effect=["2","1","0"])
 def test_get_passage_german(
 #     mock_fetch_pt, 
      mock_input, 
+     mock_fetch_pt,
      mock_fetch_pp,
      mock_fetch_pv,
      mock_fetch_pid,
      monkeypatch
    ):
+
+
+  mock_fetch_pt.return_value = [
+   (1, "Title 1 in German")
+  ]
 
   mock_fetch_pp.return_value = [
     ("Ich schreibe den Hallo Welt Text", "de", "I am writing Hello world passage", "en")
