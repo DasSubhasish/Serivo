@@ -94,3 +94,96 @@ def test_random_practice_german_to_english(monkeypatch):
        ("Haus", "House")
     ]
 
+
+@patch("serivo.main.db.fetch_passage_vocabulary")
+@patch("serivo.main.db.fetch_passage_pair")
+#@patch("builtins.input", return_value="1")
+@patch("builtins.input", side_effect=["1","1","0"])
+#@patch("serivo.main.db.fetch_passage_titles")
+def test_get_passage_english(
+#     mock_fetch_pt, 
+     mock_input, 
+     mock_fetch_pp,
+     mock_fetch_pv,
+     monkeypatch
+   ):
+
+#  mock_fetch_pt.return_value = [
+#   (1, "Title 1 in English")
+#  ]
+  
+  mock_fetch_pp.return_value = [
+    ("I am writing Hello world passage", "en", "Ich schreibe den Hallo Welt Text", "de")
+   ]
+
+  mock_fetch_pv.return_value = [
+    (2,"doctor", "der Arzt")
+   ]
+
+  passage_displayed = []
+  def fake_english2german(eng, ger):
+    passage_displayed.append((eng, ger))
+
+  monkeypatch.setattr(
+    main,
+    "english2german",
+    fake_english2german
+   )
+
+  main.get_passage(1)
+
+  assert passage_displayed == [
+       ("I am writing Hello world passage", "Ich schreibe den Hallo Welt Text")
+   ] 
+
+#  mock_fetch_pt.assert_called_once_with('en')
+  mock_fetch_pp.assert_called_once_with(1, "en")
+  mock_fetch_pv.assert_called_once_with(1, "en")
+
+
+
+@patch("serivo.main.db.fetch_passage_pair_id")
+@patch("serivo.main.db.fetch_passage_vocabulary")
+@patch("serivo.main.db.fetch_passage_pair")
+@patch("builtins.input", side_effect=["2","1","0"])
+def test_get_passage_german(
+#     mock_fetch_pt, 
+     mock_input, 
+     mock_fetch_pp,
+     mock_fetch_pv,
+     mock_fetch_pid,
+     monkeypatch
+   ):
+
+  mock_fetch_pp.return_value = [
+    ("Ich schreibe den Hallo Welt Text", "de", "I am writing Hello world passage", "en")
+   ]
+
+  mock_fetch_pv.return_value = [
+    (2,"der Arzt", "doctor")
+   ]
+
+  mock_fetch_pid.return_value = [
+    (2, "de", 3, "en")
+   ]
+  passage_displayed = []
+  def fake_german2english(ger, eng):
+    passage_displayed.append((ger, eng))
+
+  monkeypatch.setattr(
+    main,
+    "german2english",
+    fake_german2english
+   )
+
+  main.get_passage(2)
+
+  assert passage_displayed == [
+       ("Ich schreibe den Hallo Welt Text", "I am writing Hello world passage")
+   ] 
+
+#  mock_fetch_pt.assert_called_once_with('en')
+  mock_fetch_pp.assert_called_once_with(2, "de")
+  mock_fetch_pv.assert_called_once_with(3, "en")
+
+
