@@ -22,6 +22,7 @@ dev = [
    "pandas",
    "odfpy",
    "pytest",
+   "ruff",
 ]
 
 [project.scripts]

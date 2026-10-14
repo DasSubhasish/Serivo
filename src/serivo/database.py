@@ -1,36 +1,39 @@
-#!/usr/bin/python3
+import os
+
 import mysql.connector
 from dotenv import load_dotenv
-import os
 
 load_dotenv()
 
+
 def get_connection():
 
-  return mysql.connector.connect(
-      host = os.getenv("MYSQL_HOST"),
-      user = os.getenv("MYSQL_USER"),
-      password = os.getenv("MYSQL_PASSWORD"),
-      database = os.getenv("MYSQL_DATABASE")
-)
+    return mysql.connector.connect(
+        host=os.getenv("MYSQL_HOST"),
+        user=os.getenv("MYSQL_USER"),
+        password=os.getenv("MYSQL_PASSWORD"),
+        database=os.getenv("MYSQL_DATABASE"),
+    )
+
 
 def fetch_passage_vocabulary(passage_id, language):
-  conn = get_connection()
-  cursor = conn.cursor()
-  
-  try:
-    return query_passage_vocabulary(cursor, passage_id, language)
-  finally:
-    cursor.close()
-    conn.close()
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        return query_passage_vocabulary(cursor, passage_id, language)
+    finally:
+        cursor.close()
+        conn.close()
+
 
 def query_passage_vocabulary(cursor, pid, lang):
-   """ 
-       pid: passage id
-      lang: language in which the words stored in the database corresponding to that passage
-   """
-       
-   query = """
+    """
+     pid: passage id
+    lang: language in which the words stored in the database corresponding to that passage
+    """
+
+    query = """
      SELECT w1.id, w1.word, w2.word
      FROM passage_vocabulary AS pv
      JOIN words AS w1 ON pv.word_id = w1.id
@@ -42,36 +45,35 @@ def query_passage_vocabulary(cursor, pid, lang):
      WHERE pv.passage_id = %s
      AND w1.language = %s
    """
-   cursor.execute(query, (pid,lang))
-   return cursor.fetchall()
-
+    cursor.execute(query, (pid, lang))
+    return cursor.fetchall()
 
 
 def fetch_passage_titles(lang):
-  conn = get_connection()
-  cursor = conn.cursor()
+    conn = get_connection()
+    cursor = conn.cursor()
 
-  try:
-    return query_passage_titles(cursor,lang)
-  finally:
-    cursor.close()
-    conn.close()
+    try:
+        return query_passage_titles(cursor, lang)
+    finally:
+        cursor.close()
+        conn.close()
 
 
 def fetch_passage_pair(passage_id, language):
-  conn = get_connection()
-  cursor = conn.cursor()
+    conn = get_connection()
+    cursor = conn.cursor()
 
-  try:
-    return query_passage_pairs(cursor, passage_id, language)
-  finally:
-    cursor.close()
-    conn.close()
+    try:
+        return query_passage_pairs(cursor, passage_id, language)
+    finally:
+        cursor.close()
+        conn.close()
 
 
 def query_passage_pairs(cursor, pid, lang):
 
-  query = """
+    query = """
    SELECT
    p1.text,
    p1.language,
@@ -84,31 +86,32 @@ def query_passage_pairs(cursor, pid, lang):
    OR (p1.id = %s AND p1.language = %s)
   """
 
-  cursor.execute(query, (pid,lang,pid,lang))
-  return cursor.fetchall()
+    cursor.execute(query, (pid, lang, pid, lang))
+    return cursor.fetchall()
+
 
 def query_passage_titles(cursor, lang):
-   query = """
+    query = """
      SELECT id, title FROM  passages WHERE language=%s
    """
-   cursor.execute(query, (lang,))
-   return cursor.fetchall()
+    cursor.execute(query, (lang,))
+    return cursor.fetchall()
 
 
 def fetch_passage_pair_id(passage_id, language):
-  conn = get_connection()
-  cursor = conn.cursor()
+    conn = get_connection()
+    cursor = conn.cursor()
 
-  try:
-    return query_passage_pairs_id(cursor, passage_id, language)
-  finally:
-    cursor.close()
-    conn.close()
+    try:
+        return query_passage_pairs_id(cursor, passage_id, language)
+    finally:
+        cursor.close()
+        conn.close()
 
 
 def query_passage_pairs_id(cursor, pid, lang):
 
-  query = """
+    query = """
    SELECT
    p1.id,
    p1.language,
@@ -121,22 +124,23 @@ def query_passage_pairs_id(cursor, pid, lang):
    OR (p1.id = %s AND p1.language = %s)
   """
 
-  cursor.execute(query, (pid,lang,pid,lang))
-  return cursor.fetchall()
+    cursor.execute(query, (pid, lang, pid, lang))
+    return cursor.fetchall()
 
 
 def fetch_vocabulary():
-  conn = get_connection()
-  cursor = conn.cursor()
+    conn = get_connection()
+    cursor = conn.cursor()
 
-  try:
-    return query_vocab_pairs(cursor)
-  finally:
-    cursor.close()
-    conn.close()
+    try:
+        return query_vocab_pairs(cursor)
+    finally:
+        cursor.close()
+        conn.close()
+
 
 def query_vocab_pairs(cursor):
-  query = """
+    query = """
    SELECT
      w1.id,
      w2.id,
@@ -146,23 +150,23 @@ def query_vocab_pairs(cursor):
    JOIN words AS w1 ON wt.word_id = w1.id
    JOIN words AS w2 ON wt.translated_word_id = w2.id
   """
-  cursor.execute(query)
-  return cursor.fetchall()
+    cursor.execute(query)
+    return cursor.fetchall()
 
 
 def fetch_a_vocab_pairs_id(word_id):
-  conn = get_connection()
-  cursor = conn.cursor()
+    conn = get_connection()
+    cursor = conn.cursor()
 
-  try:
-    return query_a_vocab_pairs_id(cursor, word_id)
-  finally:
-    cursor.close()
-    conn.close()
+    try:
+        return query_a_vocab_pairs_id(cursor, word_id)
+    finally:
+        cursor.close()
+        conn.close()
 
 
 def query_a_vocab_pairs_id(cursor, word_id):
-  query = """
+    query = """
    SELECT
         wt.translated_word_id,
         wt.word_id 
@@ -170,30 +174,32 @@ def query_a_vocab_pairs_id(cursor, word_id):
    WHERE (wt.word_id = %s) OR (wt.translated_word_id = %s)
   """
 
-  cursor.execute(query, (word_id, word_id))
-  return cursor.fetchall()
+    cursor.execute(query, (word_id, word_id))
+    return cursor.fetchall()
 
 
 def query_words(cursor):
-  query = """
+    query = """
     SELECT id, word, language FROM words
   """
-  cursor.execute(query)
-  return cursor.fetchall()
-  
-def fetch_word_phrases(word_id):
-  conn = get_connection()
-  cursor = conn.cursor()
-  
-  try:
-    return query_word_phrases(cursor, word_id)
-  finally:
-    cursor.close()
-    conn.close()
+    cursor.execute(query)
+    return cursor.fetchall()
 
-#def query_word_phrases(cursor, word_id_ln1, word_id_ln2):
+
+def fetch_word_phrases(word_id):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        return query_word_phrases(cursor, word_id)
+    finally:
+        cursor.close()
+        conn.close()
+
+
+# def query_word_phrases(cursor, word_id_ln1, word_id_ln2):
 def query_word_phrases(cursor, word_id):
-  query = """
+    query = """
     SELECT
       p1.phrase,
       p2.phrase
@@ -206,6 +212,5 @@ def query_word_phrases(cursor, word_id):
     WHERE wt.word_id = %s OR wt.translated_word_id = %s
   """
 
-  cursor.execute(query, (word_id, word_id))
-  return cursor.fetchall()
-
+    cursor.execute(query, (word_id, word_id))
+    return cursor.fetchall()
