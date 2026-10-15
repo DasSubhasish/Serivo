@@ -1,37 +1,48 @@
 # from . import data_loader as dl
+import logging
 import random
 import time
 
 from . import database as db
+from . import logger
 
 # -----------------------------------------------------------------------------
+logger.configure_logging()
+log = logging.getLogger(__name__)
 
 
 def main():
 
     # ------------------------------------------
-    while True:
-        mode = input(
-            """Choose mode:
+    log.info("Serivo started")
+    try:
+        while True:
+            mode = input(
+                """Choose mode:
   
-  [1] Vocabulary
-  [2] Passage
-  [0] Exit
-  
-  """
-        )
+    [1] Vocabulary
+    [2] Passage
+    [0] Exit
+    
+    """
+            )
 
-        if mode == "1":
-            practice_vocabulary_mode()
+            if mode == "1":
+                practice_vocabulary_mode()
 
-        elif mode == "2":
-            practice_passage_mode()
+            elif mode == "2":
+                practice_passage_mode()
 
-        elif mode == "0":
-            break
+            elif mode == "0":
+                log.info("Serivo exited")
+                break
 
-        else:
-            print("Invalid choice")
+            else:
+                print("Invalid choice")
+
+    except RuntimeError as exc:
+        log.error(f"Database error: {exc}")
+        raise SystemExit(1)
 
 
 def practice_vocabulary_mode():
