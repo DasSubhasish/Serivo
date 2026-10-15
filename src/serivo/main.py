@@ -1,337 +1,353 @@
-from . import data_loader as dl
-from . import database as db
-import pandas as pd
+# from . import data_loader as dl
+import logging
 import random
 import time
 
+from . import database as db
+from . import logger
 
-#-----------------------------------------------------------------------------
+# -----------------------------------------------------------------------------
+logger.configure_logging()
+log = logging.getLogger(__name__)
+
 
 def main():
 
-  #------------------------------------------
-  while True:
+    # ------------------------------------------
+    log.info("Serivo started")
+    try:
+        while True:
+            mode = input(
+                """Choose mode:
   
-      mode = input(
-  '''Choose mode:
-  
-  [1] Vocabulary
-  [2] Passage
-  [0] Exit
-  
-  '''
-  )
-  
-      if mode == '1':
-          practice_vocabulary_mode()
-  
-      elif mode == '2':
-          practice_passage_mode()
-  
-      elif mode == '0':
-          break
-  
-      else:
-          print("Invalid choice")
-  
-  
+    [1] Vocabulary
+    [2] Passage
+    [0] Exit
+    
+    """
+            )
+
+            if mode == "1":
+                practice_vocabulary_mode()
+
+            elif mode == "2":
+                practice_passage_mode()
+
+            elif mode == "0":
+                log.info("Serivo exited")
+                break
+
+            else:
+                print("Invalid choice")
+
+    except RuntimeError as exc:
+        log.error(f"Database error: {exc}")
+        raise SystemExit(1)
+
 
 def practice_vocabulary_mode():
-   
-  #reading from .ods file
-  #file = dl.get_datafile()
-  #vocab = dl.load_data(file, "Vocab_rand")
 
-  #reading from MYSQL database
-  vocabulary_pairs = db.fetch_vocabulary()
-  ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
+    # reading from .ods file
+    # file = dl.get_datafile()
+    # vocab = dl.load_data(file, "Vocab_rand")
 
-  tot_words = len(vocabulary_pairs)
+    # reading from MYSQL database
+    vocabulary_pairs = db.fetch_vocabulary()
+    # ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
-  print('We have a total of {} words for practice'.format(tot_words))
+    tot_words = len(vocabulary_pairs)
 
-  while True:
-    menu_opt = input(''' Choose to practice:
+    print(f"We have a total of {tot_words} words for practice")
+
+    while True:
+        menu_opt = input(""" Choose to practice:
     [1] All 
     [2] Partly
     [0] Exit
-    '''
-    )
-    try:
-      menu_opt = int(menu_opt)
-      if menu_opt == 0:
-        return
-      elif menu_opt == 1:
-        wstart = 1
-        wstop = tot_words
-        get_direction(vocabulary_pairs, wstart, wstop)
-      elif menu_opt == 2:
-        wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
-        while ((wstop <= wstart) or (wstop > tot_words)):
-          print('*Numbers must be between {} and {}'.format(1,tot_words))
-          wstart, wstop = map(int, input(" Try again <start> <end>: ").split())
-        get_direction(vocabulary_pairs, wstart, wstop)
-      else:
-        continue
-    except ValueError:
-      print("Invalid choice")
-    
-       
-def get_direction(vocabulary_pairs, wstart, wstop):   
+    """)
+        try:
+            menu_opt = int(menu_opt)
+            if menu_opt == 0:
+                return
+            elif menu_opt == 1:
+                wstart = 1
+                wstop = tot_words
+                get_direction(vocabulary_pairs, wstart, wstop)
+            elif menu_opt == 2:
+                wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
+                while (wstop <= wstart) or (wstop > tot_words):
+                    print(f"*Numbers must be between {1} and {tot_words}")
+                    wstart, wstop = map(
+                        int, input(" Try again <start> <end>: ").split()
+                    )
+                get_direction(vocabulary_pairs, wstart, wstop)
+            else:
+                continue
+        except ValueError:
+            print("Invalid choice")
 
-  while True:
-    direction = input(
-    '''Choose direction:
+
+def get_direction(vocabulary_pairs, wstart, wstop):
+
+    while True:
+        direction = input(
+            """Choose direction:
     [1] English -> German
     [2] German -> English
     [0] Exit
-    '''
-    )
-    try: 
-      direction = int(direction)
-      if direction == 0:
-         return
-      elif direction == 1:
-          display_function = english2german
-      elif direction == 2:
-          display_function = german2english
-      else:
-          print("Invalid choice")
-          continue
-    except ValueError:
-      print("Invalid choice")
-      continue
-   
-    while True:
-      round_choice = input(
-      '''Choose repetitions (1/2/3/...): ''')
-      try:
-        rounds = int(round_choice)
+    """
+        )
+        try:
+            direction = int(direction)
+            if direction == 0:
+                return
+            elif direction == 1:
+                display_function = english2german
+            elif direction == 2:
+                display_function = german2english
+            else:
+                print("Invalid choice")
+                continue
+        except ValueError:
+            print("Invalid choice")
+            continue
 
-        if rounds <= 0:
-          print("Invalid choice: must be greater than 0")
-          continue
+        while True:
+            round_choice = input("""Choose repetitions (1/2/3/...): """)
+            try:
+                rounds = int(round_choice)
 
-        break
-      except ValueError:
-        print("Invalid choice: must be an integer")
+                if rounds <= 0:
+                    print("Invalid choice: must be greater than 0")
+                    continue
 
+                break
+            except ValueError:
+                print("Invalid choice: must be an integer")
 
-    while True:
-      phrase_choice = input(
-      """What would you like to see Phrases also? y/n
+        while True:
+            phrase_choice = input(
+                """What would you like to see Phrases also? y/n
       """
-      )
-      phrase_choice = phrase_choice.casefold()
-      if phrase_choice not in ["yes", "y", "no", "n"]:
-        print("Invalid choice: must be yes/no/y/n")
-        continue
+            )
+            phrase_choice = phrase_choice.casefold()
+            if phrase_choice not in ["yes", "y", "no", "n"]:
+                print("Invalid choice: must be yes/no/y/n")
+                continue
 
-      break
+            break
 
-    random_practice(vocabulary_pairs, display_function, phrase_choice, wstart, wstop, rounds)
-   
+        random_practice(
+            vocabulary_pairs, display_function, phrase_choice, wstart, wstop, rounds
+        )
 
-def random_practice(vocabulary_pairs, display_function, phrase_choice, wstart=1, wstop=1, rounds=5):
 
-    indices = list(range(wstart-1,wstop))
+def random_practice(
+    vocabulary_pairs, display_function, phrase_choice, wstart=1, wstop=1, rounds=5
+):
+
+    indices = list(range(wstart - 1, wstop))
 
     ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
-    if phrase_choice == 'y' or phrase_choice == 'yes':
-      for _ in range(rounds):
-        random.shuffle(indices)
+    if phrase_choice == "y" or phrase_choice == "yes":
+        for _ in range(rounds):
+            random.shuffle(indices)
 
-        #reading from pandas dataframe (for .ods file)
-        #for index in indices:
-        #  row = vocab.iloc[index]
-        #  ger = row["German"]
-        #  eng = row["English"]
-        #  if eng2ger is True:
-        #    english2german(eng, ger)
-        #  else:
-        #    german2english(ger, eng)
-   
-        #reading from list of tuples (for mysql)
-        for index in indices:
-          ger, eng = vocabs[index]
-          if display_function == english2german:
-            display_function(eng, ger)
-          elif display_function == german2english:
-            display_function(ger, eng)
-          else:
-            print("Problem in display function")  
-            return
-  
-          phrases = db.fetch_word_phrases(ids[index][0])
-          for phrase_def_lang, phrase_other_lang in phrases:
-             print(f" {phrase_def_lang} - {phrase_other_lang}")
+            # reading from pandas dataframe (for .ods file)
+            # for index in indices:
+            #  row = vocab.iloc[index]
+            #  ger = row["German"]
+            #  eng = row["English"]
+            #  if eng2ger is True:
+            #    english2german(eng, ger)
+            #  else:
+            #    german2english(ger, eng)
+
+            # reading from list of tuples (for mysql)
+            for index in indices:
+                ger, eng = vocabs[index]
+                if display_function == english2german:
+                    display_function(eng, ger)
+                elif display_function == german2english:
+                    display_function(ger, eng)
+                else:
+                    print("Problem in display function")
+                    return
+
+                phrases = db.fetch_word_phrases(ids[index][0])
+                for phrase_def_lang, phrase_other_lang in phrases:
+                    print(f" {phrase_def_lang} - {phrase_other_lang}")
 
     else:
-      for _ in range(rounds):
-        random.shuffle(indices)
+        for _ in range(rounds):
+            random.shuffle(indices)
 
-        #reading from pandas dataframe (for .ods file)
-        #for index in indices:
-        #  row = vocab.iloc[index]
-        #  ger = row["German"]
-        #  eng = row["English"]
-        #  if eng2ger is True:
-        #    english2german(eng, ger)
-        #  else:
-        #    german2english(ger, eng)
-   
-        #reading from list of tuples (for mysql)
-        for index in indices:
-          ger, eng = vocabs[index]
-          if display_function == english2german:
-            display_function(eng, ger)
-          elif display_function == german2english:
-            display_function(ger, eng)
-          else:
-            print("Problem in display function")  
-            return
-  
+            # reading from pandas dataframe (for .ods file)
+            # for index in indices:
+            #  row = vocab.iloc[index]
+            #  ger = row["German"]
+            #  eng = row["English"]
+            #  if eng2ger is True:
+            #    english2german(eng, ger)
+            #  else:
+            #    german2english(ger, eng)
 
- 
+            # reading from list of tuples (for mysql)
+            for index in indices:
+                ger, eng = vocabs[index]
+                if display_function == english2german:
+                    display_function(eng, ger)
+                elif display_function == german2english:
+                    display_function(ger, eng)
+                else:
+                    print("Problem in display function")
+                    return
+
 
 def english2german(english, german):
-   #print('English {}'.format(english), end='')
-   print('E {}'.format(english), end='')
-   input(" ")
-   #print('German  {}'.format(german), end='\n')
-   print('G {}'.format(german), end='\n')
-   time.sleep(2)
-   print()
- 
+    # print('English {}'.format(english), end='')
+    print(f"E {english}", end="")
+    input(" ")
+    # print('German  {}'.format(german), end='\n')
+    print(f"G {german}", end="\n")
+    time.sleep(2)
+    print()
+
 
 def german2english(german, english):
-   #print('German  {}'.format(german), end='')
-   print('G {}'.format(german), end='')
-   input(" ")
-   #print('English {}'.format(english), end='\n')
-   print('E {}'.format(english), end='\n')
-   time.sleep(2)
-   print()
- 
+    # print('German  {}'.format(german), end='')
+    print(f"G {german}", end="")
+    input(" ")
+    # print('English {}'.format(english), end='\n')
+    print(f"E {english}", end="\n")
+    time.sleep(2)
+    print()
+
 
 def practice_passage_mode():
-   #file = dl.get_datafile()
-   #passages = dl.load_data(file, "Passages")
+    # file = dl.get_datafile()
+    # passages = dl.load_data(file, "Passages")
 
-   while True:
-     direction = input(
-     """Choose direction:
+    while True:
+        direction = input(
+            """Choose direction:
      [1] English -> German
      [2] German -> English
      [0] Exit
      """
-     )
-     try:
-       direction = int(direction)
-       if direction == 0:
-         return
-       get_passage(direction)
-     except ValueError:
-         print("Invalid choice")
-
+        )
+        try:
+            direction = int(direction)
+            if direction == 0:
+                return
+            get_passage(direction)
+        except ValueError:
+            print("Invalid choice")
 
 
 def get_passage(direction):
-   if direction == 1:
-     lang = 'en'
-     titles = db.fetch_passage_titles(lang)
-     display_function = english2german
-   elif direction == 2:
-     lang = 'de'
-     titles = db.fetch_passage_titles(lang)
-     display_function = german2english
-   else:
-         print("Invalid choice")
-         return
-   while True:
-      show_titles(titles)
-      try:
-        passage_id = int(input("\nChoose passage number: "))
-        if passage_id == 0:
-          return
-        texts = get_texts(passage_id, lang)
-        if not texts:
-          continue
-        text1, text2 = texts
-        display_function(text1, text2)
-        while True:
-          display_choice = get_passage_display_choice()
-          try:
-            display_choice = int(display_choice)
-            if display_choice == 1 or display_choice == 2:
-
-               passage_vocabulary_language = 'en'
-               if passage_vocabulary_language != lang:
-                 passage_pairs_relation = db.fetch_passage_pair_id(passage_id, lang)
-                 pid1 , lang1, pid2 , lang2 = passage_pairs_relation[0]
-                 if pid1 == passage_id and  lang1 == lang:
-                   pid_in_default_lang = pid2
-                 else:
-                   pid_in_default_lang = pid1
-                 
-                 vocabulary = db.fetch_passage_vocabulary(pid_in_default_lang, passage_vocabulary_language)
-                 print("\n Important vocabulary: ")
-                 for word_id, default_lang, other_lang in vocabulary:
-                   print(f" {other_lang} - {default_lang}")
-     
-                   if display_choice == 2: 
-
-                     phrases = db.fetch_word_phrases(word_id)
-                     for phrase_def_lang, phrase_other_lang in phrases:
-                       print(f" {phrase_def_lang} - {phrase_other_lang}")
-     
-               else:
-                   pid_in_default_lang = passage_id
-                   vocabulary = db.fetch_passage_vocabulary(pid_in_default_lang, passage_vocabulary_language)
-                   print("\n Important vocabulary: ")
-                   for word_id, default_lang, other_lang in vocabulary:
-                     print(f" {default_lang} - {other_lang}")
-               
-                     
-                     if display_choice == 2: 
-                       phrases = db.fetch_word_phrases(word_id)
-                       for phrase_def_lang, phrase_other_lang in phrases:
-                         print(f" {phrase_def_lang} - {phrase_other_lang}")
-     
-               print()
-               break
-            elif display_choice == 0:
-               print()
-               break
-          except ValueError:
-            print("Invalid choice")
-                  
-      except ValueError:
+    if direction == 1:
+        lang = "en"
+        titles = db.fetch_passage_titles(lang)
+        display_function = english2german
+    elif direction == 2:
+        lang = "de"
+        titles = db.fetch_passage_titles(lang)
+        display_function = german2english
+    else:
         print("Invalid choice")
+        return
+    while True:
+        show_titles(titles)
+        try:
+            passage_id = int(input("\nChoose passage number: "))
+            if passage_id == 0:
+                return
+            texts = get_texts(passage_id, lang)
+            if not texts:
+                continue
+            text1, text2 = texts
+            display_function(text1, text2)
+            while True:
+                display_choice = get_passage_display_choice()
+                try:
+                    display_choice = int(display_choice)
+                    if display_choice == 1 or display_choice == 2:
+                        passage_vocabulary_language = "en"
+                        if passage_vocabulary_language != lang:
+                            passage_pairs_relation = db.fetch_passage_pair_id(
+                                passage_id, lang
+                            )
+                            pid1, lang1, pid2, _ = passage_pairs_relation[0]
+                            if pid1 == passage_id and lang1 == lang:
+                                pid_in_default_lang = pid2
+                            else:
+                                pid_in_default_lang = pid1
+
+                            vocabulary = db.fetch_passage_vocabulary(
+                                pid_in_default_lang, passage_vocabulary_language
+                            )
+                            print("\n Important vocabulary: ")
+                            for word_id, default_lang, other_lang in vocabulary:
+                                print(f" {other_lang} - {default_lang}")
+
+                                if display_choice == 2:
+                                    phrases = db.fetch_word_phrases(word_id)
+                                    for phrase_def_lang, phrase_other_lang in phrases:
+                                        print(
+                                            f" {phrase_def_lang} - {phrase_other_lang}"
+                                        )
+
+                        else:
+                            pid_in_default_lang = passage_id
+                            vocabulary = db.fetch_passage_vocabulary(
+                                pid_in_default_lang, passage_vocabulary_language
+                            )
+                            print("\n Important vocabulary: ")
+                            for word_id, default_lang, other_lang in vocabulary:
+                                print(f" {default_lang} - {other_lang}")
+
+                                if display_choice == 2:
+                                    phrases = db.fetch_word_phrases(word_id)
+                                    for phrase_def_lang, phrase_other_lang in phrases:
+                                        print(
+                                            f" {phrase_def_lang} - {phrase_other_lang}"
+                                        )
+
+                        print()
+                        break
+                    elif display_choice == 0:
+                        print()
+                        break
+                except ValueError:
+                    print("Invalid choice")
+
+        except ValueError:
+            print("Invalid choice")
 
 
 def get_passage_display_choice():
-   return input(
-          """What would you like to see?
+    return input(
+        """What would you like to see?
           [1] Important vocabulary
           [2] Important vocabulary + phrases
           [0] Back
           """
-          )
+    )
 
-     
+
 def get_texts(passage_id, lang):
-          rows_matched = db.fetch_passage_pair(passage_id, lang)
-          if not rows_matched:
-            print("Passage not found")
-            return None
-          text1, lang1, text2, lang2 = rows_matched[0]
-          if lang1 == lang:
-             return text1, text2
-          elif lang2 == lang:
-             return text2, text1
-          return None
+    rows_matched = db.fetch_passage_pair(passage_id, lang)
+    if not rows_matched:
+        print("Passage not found")
+        return None
+    text1, lang1, text2, lang2 = rows_matched[0]
+    if lang1 == lang:
+        return text1, text2
+    elif lang2 == lang:
+        return text2, text1
+    return None
 
 
 def show_titles(titles):
@@ -342,10 +358,11 @@ def show_titles(titles):
 
 
 def split_vocabulary_pairs(vocabulary_pairs):
-   ids = [item[:2] for item in vocabulary_pairs]
-   vocabs = [item[2:] for item in vocabulary_pairs]
+    ids = [item[:2] for item in vocabulary_pairs]
+    vocabs = [item[2:] for item in vocabulary_pairs]
 
-   return ids, vocabs
+    return ids, vocabs
+
 
 if __name__ == "__main__":
-  main()
+    main()
