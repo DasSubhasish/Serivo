@@ -7,16 +7,26 @@ load_dotenv()
 
 
 def get_connection():
+    config = {
+        "host": os.getenv("MYSQL_HOST"),
+        "user": os.getenv("MYSQL_USER"),
+        "password": os.getenv("MYSQL_PASSWORD"),
+        "database": os.getenv("MYSQL_DATABASE"),
+    }
+
+    missing_vars = [
+        f"MYSQL_{key.upper()}" for key, value in config.items() if not value
+    ]
+
+    if missing_vars:
+        raise RuntimeError(
+            f"Missing required environment variables: {', '.join(missing_vars)}"
+        )
 
     try:
-        return mysql.connector.connect(
-            host=os.getenv("MYSQL_HOST"),
-            user=os.getenv("MYSQL_USER"),
-            password=os.getenv("MYSQL_PASSWORD"),
-            database=os.getenv("MYSQL_DATABASE"),
-        )
+        return mysql.connector.connect(**config)
     except mysql.connector.Error as exc:
-        raise RuntimeError("Could not connect to the database") from exc
+        raise RuntimeError("Could not connect to the database.") from exc
 
 
 def fetch_passage_vocabulary(passage_id, language):
