@@ -4,7 +4,8 @@ CREATE TABLE words (
     id INT NOT NULL AUTO_INCREMENT,
     word VARCHAR(100) NOT NULL,
     language VARCHAR(10) NOT NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_words_word_language (word, language)
 );
 
 # word_translations 

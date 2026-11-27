@@ -1,0 +1,107 @@
+from unittest.mock import patch
+
+import pytest
+
+from serivo.import_vocabulary import (
+    import_vocabulary,
+    validate_vocabulary,
+)
+
+
+@pytest.fixture
+def valid_data():
+    return {
+        "source_language": "de",
+        "target_language": "en",
+        "words": [
+            {
+                "word": "das Haus",
+                "translations": ["house"],
+            }
+        ],
+    }
+
+
+def test_validate_vocabulary_success(valid_data):
+    assert validate_vocabulary(valid_data) is True
+
+
+def test_validate_vocabulary_missing_fields():
+    data = {
+        "source_language": "de",
+        "words": [],
+    }
+
+    with pytest.raises(ValueError):
+        validate_vocabulary(data)
+
+
+def test_validate_vocabulary_empty_words():
+    data = {
+        "source_language": "de",
+        "target_language": "en",
+        "words": [],
+    }
+
+    with pytest.raises(ValueError):
+        validate_vocabulary(data)
+
+
+def test_validate_vocabulary_empty_translation(valid_data):
+    valid_data["words"][0]["translations"] = [""]
+
+    with pytest.raises(ValueError):
+        validate_vocabulary(valid_data)
+
+
+def test_import_vocabulary_commits_transaction(valid_data):
+    class FakeCursor:
+        def __init__(self):
+            self.lastrowid = 0
+            self.executed_queries = []
+
+        def execute(self, query, params):
+            self.executed_queries.append((query, params))
+
+            if "INSERT INTO words" in query:
+                self.lastrowid += 1
+
+        def fetchone(self):
+            return None
+
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def __init__(self):
+            self.fake_cursor = FakeCursor()
+            self.committed = False
+            self.rolled_back = False
+            self.closed = False
+
+        def cursor(self):
+            return self.fake_cursor
+
+        def commit(self):
+            self.committed = True
+
+        def rollback(self):
+            self.rolled_back = True
+
+        def close(self):
+            self.closed = True
+
+    fake_connection = FakeConnection()
+
+    with patch(
+        "serivo.import_vocabulary.get_connection",
+        return_value=fake_connection,
+    ):
+        import_vocabulary(valid_data)
+
+    assert fake_connection.committed is True
+    assert fake_connection.rolled_back is False
+    assert fake_connection.closed is True
+
+    assert len(fake_connection.fake_cursor.executed_queries) == 5
+

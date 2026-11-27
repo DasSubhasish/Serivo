@@ -1,5 +1,6 @@
 from unittest.mock import patch
-import serivo.main as main
+
+from serivo import main
 from serivo.database import query_vocab_pairs
 
 
