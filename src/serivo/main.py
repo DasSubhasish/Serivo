@@ -5,6 +5,7 @@ import time
 
 from . import database as db
 from . import logger
+from .import_vocabulary import import_vocabulary_file
 
 # -----------------------------------------------------------------------------
 logger.configure_logging()
@@ -22,6 +23,7 @@ def main():
   
     [1] Vocabulary
     [2] Passage
+    [3] Import vocabulary from JSON
     [0] Exit
     
     """
@@ -32,6 +34,9 @@ def main():
 
             elif mode == "2":
                 practice_passage_mode()
+
+            elif mode == "3":
+                import_vocabulary_mode()
 
             elif mode == "0":
                 log.info("Serivo exited")
@@ -362,6 +367,24 @@ def split_vocabulary_pairs(vocabulary_pairs):
     vocabs = [item[2:] for item in vocabulary_pairs]
 
     return ids, vocabs
+
+
+def import_vocabulary_mode():
+    file_path = input("Enter the JSON file path: ").strip()
+
+    if not file_path:
+        print("No file path provided.")
+        return
+
+    try:
+        import_vocabulary_file(file_path)
+        print("Vocabulary imported successfully!")
+
+    except FileNotFoundError:
+        print("File not found. Please check the file path.")
+
+    except ValueError as exc:
+        print(f"Invalid JSON data: {exc}")
 
 
 if __name__ == "__main__":

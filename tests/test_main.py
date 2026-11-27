@@ -1,196 +1,158 @@
 from unittest.mock import patch
-import serivo.main as main
+
+from serivo import main
 from serivo.database import query_vocab_pairs
 
 
 @patch("serivo.main.db.fetch_passage_pair")
 def test_get_texts_english_passage(mock_fetch):
-  mock_fetch.return_value = [
-    ("Hello world", "en", "Hallo Welt", "de")
-  ]
-  result = main.get_texts(1, "en")
+    mock_fetch.return_value = [("Hello world", "en", "Hallo Welt", "de")]
+    result = main.get_texts(1, "en")
 
-  assert result == ("Hello world", "Hallo Welt")
-  mock_fetch.assert_called_once_with(1, "en")
-
+    assert result == ("Hello world", "Hallo Welt")
+    mock_fetch.assert_called_once_with(1, "en")
 
 
 def test_query_vocab_pairs():
-  class FakeCursor:
-     def execute(self, query):
-        self.query = query
-    
-     def fetchall(self):
-        return [
-           (1, 2, "Haus", "House"),
-           (3, 4, "gehen", "go"),
-          ]
+    class FakeCursor:
+        def execute(self, query):
+            self.query = query
 
-  cursor = FakeCursor()
-  result = query_vocab_pairs(cursor)
+        def fetchall(self):
+            return [
+                (1, 2, "Haus", "House"),
+                (3, 4, "gehen", "go"),
+            ]
 
-  assert  result == [
+    cursor = FakeCursor()
+    result = query_vocab_pairs(cursor)
+
+    assert result == [
         (1, 2, "Haus", "House"),
         (3, 4, "gehen", "go"),
-     ]
+    ]
 
-   
+
 def test_random_practice_english_to_german(monkeypatch):
-  vocabulary_pairs = [
+    vocabulary_pairs = [
         (1, 2, "Haus", "House"),
-     ]
-
-  displayed =  []
-
-  def fake_english2german(english, german):
-    displayed.append((english, german))
-
-  monkeypatch.setattr(
-     main,
-     "english2german",
-     fake_english2german
-    )
-  
-  main.random_practice(
-      vocabulary_pairs,
-      main.english2german,
-      "no",
-      wstart=1,
-      wstop=1,
-      rounds=1
-    )
-
-  assert displayed == [
-       ("House", "Haus")
     ]
- 
- 
+
+    displayed = []
+
+    def fake_english2german(english, german):
+        displayed.append((english, german))
+
+    monkeypatch.setattr(main, "english2german", fake_english2german)
+
+    main.random_practice(
+        vocabulary_pairs, main.english2german, "no", wstart=1, wstop=1, rounds=1
+    )
+
+    assert displayed == [("House", "Haus")]
+
+
 def test_random_practice_german_to_english(monkeypatch):
-  vocabulary_pairs = [
+    vocabulary_pairs = [
         (1, 2, "Haus", "House"),
-     ]
+    ]
 
-  displayed =  []
+    displayed = []
 
-  def fake_german2english(german, english):
-    displayed.append((german, english))
+    def fake_german2english(german, english):
+        displayed.append((german, english))
 
-  monkeypatch.setattr(
-     main,
-     "german2english",
-     fake_german2english
-   )
+    monkeypatch.setattr(main, "german2english", fake_german2english)
 
-  main.random_practice(
-      vocabulary_pairs,
-      main.german2english,
-      "no",
-      wstart=1,
-      wstop=1,
-      rounds=1
+    main.random_practice(
+        vocabulary_pairs, main.german2english, "no", wstart=1, wstop=1, rounds=1
     )
 
-  assert displayed == [
-       ("Haus", "House")
-    ]
+    assert displayed == [("Haus", "House")]
 
 
 @patch("serivo.main.db.fetch_passage_vocabulary")
 @patch("serivo.main.db.fetch_passage_pair")
 @patch("serivo.main.db.fetch_passage_titles")
-#@patch("builtins.input", return_value="1")
-@patch("builtins.input", side_effect=["1","1","0"])
+# @patch("builtins.input", return_value="1")
+@patch("builtins.input", side_effect=["1", "1", "0"])
 def test_get_passage_english(
-     mock_input, 
-     mock_fetch_pt,
-     mock_fetch_pp,
-     mock_fetch_pv,
-     monkeypatch
-   ):
+    mock_input, mock_fetch_pt, mock_fetch_pp, mock_fetch_pv, monkeypatch
+):
 
-  mock_fetch_pt.return_value = [
-   (1, "Title 1 in English")
-  ]
-  
-  mock_fetch_pp.return_value = [
-    ("I am writing Hello world passage", "en", "Ich schreibe den Hallo Welt Text", "de")
-   ]
+    mock_fetch_pt.return_value = [(1, "Title 1 in English")]
 
-  mock_fetch_pv.return_value = [
-    (2,"doctor", "der Arzt")
-   ]
+    mock_fetch_pp.return_value = [
+        (
+            "I am writing Hello world passage",
+            "en",
+            "Ich schreibe den Hallo Welt Text",
+            "de",
+        )
+    ]
 
-  passage_displayed = []
-  def fake_english2german(eng, ger):
-    passage_displayed.append((eng, ger))
+    mock_fetch_pv.return_value = [(2, "doctor", "der Arzt")]
 
-  monkeypatch.setattr(
-    main,
-    "english2german",
-    fake_english2german
-   )
+    passage_displayed = []
 
-  main.get_passage(1)
+    def fake_english2german(eng, ger):
+        passage_displayed.append((eng, ger))
 
-  assert passage_displayed == [
-       ("I am writing Hello world passage", "Ich schreibe den Hallo Welt Text")
-   ] 
+    monkeypatch.setattr(main, "english2german", fake_english2german)
 
-#  mock_fetch_pt.assert_called_once_with('en')
-  mock_fetch_pp.assert_called_once_with(1, "en")
-  mock_fetch_pv.assert_called_once_with(1, "en")
+    main.get_passage(1)
 
+    assert passage_displayed == [
+        ("I am writing Hello world passage", "Ich schreibe den Hallo Welt Text")
+    ]
+
+    #  mock_fetch_pt.assert_called_once_with('en')
+    mock_fetch_pp.assert_called_once_with(1, "en")
+    mock_fetch_pv.assert_called_once_with(1, "en")
 
 
 @patch("serivo.main.db.fetch_passage_pair_id")
 @patch("serivo.main.db.fetch_passage_vocabulary")
 @patch("serivo.main.db.fetch_passage_pair")
 @patch("serivo.main.db.fetch_passage_titles")
-@patch("builtins.input", side_effect=["2","1","0"])
+@patch("builtins.input", side_effect=["2", "1", "0"])
 def test_get_passage_german(
-#     mock_fetch_pt, 
-     mock_input, 
-     mock_fetch_pt,
-     mock_fetch_pp,
-     mock_fetch_pv,
-     mock_fetch_pid,
-     monkeypatch
-   ):
+    #     mock_fetch_pt,
+    mock_input,
+    mock_fetch_pt,
+    mock_fetch_pp,
+    mock_fetch_pv,
+    mock_fetch_pid,
+    monkeypatch,
+):
 
+    mock_fetch_pt.return_value = [(1, "Title 1 in German")]
 
-  mock_fetch_pt.return_value = [
-   (1, "Title 1 in German")
-  ]
+    mock_fetch_pp.return_value = [
+        (
+            "Ich schreibe den Hallo Welt Text",
+            "de",
+            "I am writing Hello world passage",
+            "en",
+        )
+    ]
 
-  mock_fetch_pp.return_value = [
-    ("Ich schreibe den Hallo Welt Text", "de", "I am writing Hello world passage", "en")
-   ]
+    mock_fetch_pv.return_value = [(2, "der Arzt", "doctor")]
 
-  mock_fetch_pv.return_value = [
-    (2,"der Arzt", "doctor")
-   ]
+    mock_fetch_pid.return_value = [(2, "de", 3, "en")]
+    passage_displayed = []
 
-  mock_fetch_pid.return_value = [
-    (2, "de", 3, "en")
-   ]
-  passage_displayed = []
-  def fake_german2english(ger, eng):
-    passage_displayed.append((ger, eng))
+    def fake_german2english(ger, eng):
+        passage_displayed.append((ger, eng))
 
-  monkeypatch.setattr(
-    main,
-    "german2english",
-    fake_german2english
-   )
+    monkeypatch.setattr(main, "german2english", fake_german2english)
 
-  main.get_passage(2)
+    main.get_passage(2)
 
-  assert passage_displayed == [
-       ("Ich schreibe den Hallo Welt Text", "I am writing Hello world passage")
-   ] 
+    assert passage_displayed == [
+        ("Ich schreibe den Hallo Welt Text", "I am writing Hello world passage")
+    ]
 
-#  mock_fetch_pt.assert_called_once_with('en')
-  mock_fetch_pp.assert_called_once_with(2, "de")
-  mock_fetch_pv.assert_called_once_with(3, "en")
-
-
+    #  mock_fetch_pt.assert_called_once_with('en')
+    mock_fetch_pp.assert_called_once_with(2, "de")
+    mock_fetch_pv.assert_called_once_with(3, "en")
