@@ -368,6 +368,7 @@ def split_vocabulary_pairs(vocabulary_pairs):
 
     return ids, vocabs
 
+
 def import_vocabulary_mode():
     file_path = input("Enter the JSON file path: ").strip()
 
@@ -384,7 +385,6 @@ def import_vocabulary_mode():
 
     except ValueError as exc:
         print(f"Invalid JSON data: {exc}")
-
 
 
 if __name__ == "__main__":

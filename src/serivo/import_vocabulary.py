@@ -5,12 +5,12 @@ from .database import get_connection
 
 
 def load_vocabulary_json(file_path):
-   file_path = Path(file_path)
+    file_path = Path(file_path)
 
-   with file_path.open("r", encoding="utf-8") as file:
-      data = json.load(file)
+    with file_path.open("r", encoding="utf-8") as file:
+        data = json.load(file)
 
-   return data
+    return data
 
 
 def validate_vocabulary(data):
@@ -130,6 +130,7 @@ def import_vocabulary(data):
     finally:
         cursor.close()
         conn.close()
+
 
 def import_vocabulary_file(file_path):
     data = load_vocabulary_json(file_path)

@@ -104,4 +104,3 @@ def test_import_vocabulary_commits_transaction(valid_data):
     assert fake_connection.closed is True
 
     assert len(fake_connection.fake_cursor.executed_queries) == 5
-

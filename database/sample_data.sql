@@ -1,5 +1,4 @@
-
-INSERT INTO words (word, language) VALUES
+INSERT IGNORE INTO words (word, language) VALUES
 ('hello', 'en'),
 ('house', 'en'),
 ('das Haus', 'de'),
@@ -20,33 +19,45 @@ INSERT INTO words (word, language) VALUES
 ('verbringen', 'de'),
 ('to spend', 'en'),
 ('beruflich', 'de'),
-('professional/ career related', 'en'),
+('work-related', 'en'),
 ('verbessern', 'de'),
 ('to improve', 'en'),
 ('die Fähigkeit', 'de'),
-('skill/ ability', 'en');
-
-INSERT INTO word_translations (word_id, translated_word_id) VALUES
-(3, 2),
-(5, 4),
-(7, 6),
-(8, 9),
-(10, 11),
-(12, 13),
-(14, 15),
-(16, 17),
-(18, 19),
-(20, 21),
-(22, 23),
-(24, 25);
+('skill', 'en');
 
 
-INSERT INTO phrases(phrase, language)
+INSERT IGNORE INTO word_translations (word_id, translated_word_id)
+SELECT
+    german.id,
+    english.id
+FROM (
+    SELECT 'das Haus' AS german_word, 'house' AS english_word
+    UNION ALL SELECT 'das Wasser', 'water'
+    UNION ALL SELECT 'das Buch', 'book'
+    UNION ALL SELECT 'die Praxis', 'medical practice'
+    UNION ALL SELECT 'der Termin', 'appointment'
+    UNION ALL SELECT 'der Arzt', 'doctor'
+    UNION ALL SELECT 'beschließen', 'to decide'
+    UNION ALL SELECT 'die Gewohnheit', 'habit'
+    UNION ALL SELECT 'verbringen', 'to spend'
+    UNION ALL SELECT 'beruflich', 'work-related'
+    UNION ALL SELECT 'verbessern', 'to improve'
+    UNION ALL SELECT 'die Fähigkeit', 'skill'
+) AS translations
+JOIN words AS german
+    ON german.word = translations.german_word
+    AND german.language = 'de'
+JOIN words AS english
+    ON english.word = translations.english_word
+    AND english.language = 'en';
+
+
+INSERT IGNORE INTO phrases(phrase, language)
 VALUES
 ('zu Hause', 'de'),
 ('nach Hause', 'de'),
 ('at home', 'en'),
-('to home', 'en'),       
+('to go home', 'en'),       
 ('ein Glas Wasser', 'de'),
 ('Wasser trinken', 'de'),  
 ('a glass of water', 'en'),
@@ -57,8 +68,8 @@ VALUES
 ('read a book', 'en'),     
 ('in der Praxis', 'de'),
 ('in die Praxis', 'de'),    
-('at the doctor''s practice', 'en'),
-('to the doctor''s practice', 'en'),
+('at the doctor''s office', 'en'),
+('to the doctor''s office', 'en'),
 ('einen Termin haben', 'de'),
 ('einen Termin vereinbaren', 'de'), 
 ('have an appointment', 'en'),
@@ -69,7 +80,7 @@ VALUES
 ('at the doctor''s', 'en'),        
 ('etwas beschließen', 'de'),
 ('gemeinsam beschließen', 'de'),    
-('decide on something', 'en'),
+('decide something', 'en'),
 ('decide together', 'en'),           
 ('eine gute Gewohnheit', 'de'),
 ('schlechte Gewohnheiten', 'de'),     
@@ -81,12 +92,12 @@ VALUES
 ('spend time with friends', 'en'),
 ('beruflich unterwegs', 'de'),
 ('berufliche Erfahrung', 'de'),  
-('away/traveling for work', 'en'),
+('travelling for work', 'en'),
 ('professional experience', 'en'),
 ('Deutsch verbessern', 'de'),
 ('sich verbessern', 'de'),    
 ('improve German', 'en'),
-('improve/ get better', 'en'),
+('get better', 'en'),
 ('eine wichtige Fähigkeit', 'de'),
 ('Fähigkeiten entwickeln', 'de'),
 ('an important skill', 'en'),
@@ -98,123 +109,78 @@ VALUES
 -- translated_phrase_id = English phrase
 -- Always insert translations in German -> English direction.
 
-INSERT INTO phrase_translations(phrase_id, translated_phrase_id)
-VALUES
-  (1,3),
-  (2,4),
-  (5,7),
-  (6,8),
-  (9,11),
-  (10,12),
-  (13,15),
-  (14,16),
-  (17,19),
-  (18,20),
-  (21,23),
-  (22,24),
-  (25,27),
-  (26,28),
-  (29,31),
-  (30,32),
-  (33,35),
-  (34,36),
-  (37,39),
-  (38,40),
-  (41,43),
-  (42,44),
-  (45,47),
-  (46,48);
-
-INSERT INTO word_phrases(word_id, phrase_id)
-VALUES
-  (3, 1),
-  (3, 2),
-  (5, 5),
-  (5, 6),
-  (7, 9),
-  (7, 10),
-  (8, 13),
-  (8, 14),
-  (10, 17),
-  (10, 18),
-  (12, 21),
-  (12, 22),
-  (14, 25),
-  (14, 26),
-  (16, 29),
-  (16, 30),
-  (18, 33),
-  (18, 34),
-  (20, 37),
-  (20, 38),
-  (22, 41),
-  (22, 42),
-  (24, 45),
-  (24, 46);
-  
-
--- ============================================================
--- PASSAGES
--- ============================================================
-INSERT INTO passages(title, language, text)
-VALUES
-('empty title', '', 'empty text'),
-('title2 in German', 'de', 'text2 in German'),
-('title3 in English', 'en', 'text3 in English'),
-('title4 in German', 'de', 'text4 in German'),
-('title5 in English', 'en', 'text5 in English'),
-('title6 in German', 'de', 'text6 in German'),
-('title7 in English', 'en', 'text7 in English');
+INSERT IGNORE INTO phrase_translations (phrase_id, translated_phrase_id)
+SELECT
+    german.id,
+    english.id
+FROM (
+    SELECT 'zu Hause' AS german_phrase, 'at home' AS english_phrase
+    UNION ALL SELECT 'nach Hause', 'to go home'
+    UNION ALL SELECT 'ein Glas Wasser', 'a glass of water'
+    UNION ALL SELECT 'Wasser trinken', 'drink water'
+    UNION ALL SELECT 'ein gutes Buch', 'a good book'
+    UNION ALL SELECT 'ein Buch lesen', 'read a book'
+    UNION ALL SELECT 'in der Praxis', 'at the doctor''s office'
+    UNION ALL SELECT 'in die Praxis', 'to the doctor''s office'
+    UNION ALL SELECT 'einen Termin haben', 'have an appointment'
+    UNION ALL SELECT 'einen Termin vereinbaren', 'make an appointment'
+    UNION ALL SELECT 'zum Arzt gehen', 'go to the doctor'
+    UNION ALL SELECT 'beim Arzt', 'at the doctor''s'
+    UNION ALL SELECT 'etwas beschließen', 'decide something'
+    UNION ALL SELECT 'gemeinsam beschließen', 'decide together'
+    UNION ALL SELECT 'eine gute Gewohnheit', 'a good habit'
+    UNION ALL SELECT 'schlechte Gewohnheiten', 'bad habits'
+    UNION ALL SELECT 'Zeit verbringen', 'spend time'
+    UNION ALL SELECT 'Zeit mit Freunden verbringen', 'spend time with friends'
+    UNION ALL SELECT 'beruflich unterwegs', 'travelling for work'
+    UNION ALL SELECT 'berufliche Erfahrung', 'professional experience'
+    UNION ALL SELECT 'Deutsch verbessern', 'improve German'
+    UNION ALL SELECT 'sich verbessern', 'get better'
+    UNION ALL SELECT 'eine wichtige Fähigkeit', 'an important skill'
+    UNION ALL SELECT 'Fähigkeiten entwickeln', 'develop skills'
+) AS translations
+JOIN phrases AS german
+    ON german.phrase = translations.german_phrase
+    AND german.language = 'de'
+JOIN phrases AS english
+    ON english.phrase = translations.english_phrase
+    AND english.language = 'en';
 
 
--- ============================================================
--- PASSAGE_TRANSLATIONS
--- ============================================================
---
--- IMPORTANT:
--- passage_id = the passage being studied
--- translated_passage_id = English passage
--- Always insert translations in German -> English direction.
 
-
-INSERT INTO passage_translations(passage_id, translated_passage_id)
-VALUES
-  (2,3),
-  (4,5),
-  (6,7);
- 
-
--- ============================================================
--- PASSAGE VOCABULARY
--- ============================================================
---
-
--- word_id may refer to either a German or English word.
--- 
--- passage_id = the passage being studied
--- word_id    = a vocabulary word in the same language as that passage
---
--- The word's translation is found through word_translations.
---
--- Example:
---   English passage -> English word -> German translation
---   German passage  -> German word  -> English translation
---
--- The application determines the language from words.language.
---
--- For word_translations, always use:
---     word_id             = German word
---     translated_word_id  = English word
--- ============================================================
-INSERT INTO passage_vocabulary(passage_id, word_id)
-VALUES
-     (3, 9),
-     (3, 11),
-     (3, 13),
-     (5, 15),
-     (5, 17),
-     (5, 19),
-     (7, 21),
-     (7, 23),
-     (7,25);
-
+INSERT IGNORE INTO word_phrases (word_id, phrase_id)
+SELECT
+    words.id,
+    phrases.id
+FROM (
+    SELECT 'das Haus' AS word, 'zu Hause' AS phrase
+    UNION ALL SELECT 'das Haus', 'nach Hause'
+    UNION ALL SELECT 'das Wasser', 'ein Glas Wasser'
+    UNION ALL SELECT 'das Wasser', 'Wasser trinken'
+    UNION ALL SELECT 'das Buch', 'ein gutes Buch'
+    UNION ALL SELECT 'das Buch', 'ein Buch lesen'
+    UNION ALL SELECT 'die Praxis', 'in der Praxis'
+    UNION ALL SELECT 'die Praxis', 'in die Praxis'
+    UNION ALL SELECT 'der Termin', 'einen Termin haben'
+    UNION ALL SELECT 'der Termin', 'einen Termin vereinbaren'
+    UNION ALL SELECT 'der Arzt', 'zum Arzt gehen'
+    UNION ALL SELECT 'der Arzt', 'beim Arzt'
+    UNION ALL SELECT 'beschließen', 'etwas beschließen'
+    UNION ALL SELECT 'beschließen', 'gemeinsam beschließen'
+    UNION ALL SELECT 'die Gewohnheit', 'eine gute Gewohnheit'
+    UNION ALL SELECT 'die Gewohnheit', 'schlechte Gewohnheiten'
+    UNION ALL SELECT 'verbringen', 'Zeit verbringen'
+    UNION ALL SELECT 'verbringen', 'Zeit mit Freunden verbringen'
+    UNION ALL SELECT 'beruflich', 'beruflich unterwegs'
+    UNION ALL SELECT 'beruflich', 'berufliche Erfahrung'
+    UNION ALL SELECT 'verbessern', 'Deutsch verbessern'
+    UNION ALL SELECT 'verbessern', 'sich verbessern'
+    UNION ALL SELECT 'die Fähigkeit', 'eine wichtige Fähigkeit'
+    UNION ALL SELECT 'die Fähigkeit', 'Fähigkeiten entwickeln'
+) AS relationships
+JOIN words
+    ON words.word = relationships.word
+    AND words.language = 'de'
+JOIN phrases
+    ON phrases.phrase = relationships.phrase
+    AND phrases.language = 'de';

@@ -75,7 +75,8 @@ CREATE TABLE phrases (
     id INT NOT NULL AUTO_INCREMENT,
     phrase VARCHAR(500) NOT NULL,
     language VARCHAR(10) NOT NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_phrases_phrase_language (phrase, language)
 );
 
 
