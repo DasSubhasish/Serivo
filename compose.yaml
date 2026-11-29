@@ -1,0 +1,16 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: serivo-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - serivo-data:/var/lib/mysql
+
+volumes:
+  serivo-data:
+    external: true

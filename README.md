@@ -1,88 +1,268 @@
-SERIVO
-#---------
-This program helps users learn German vocabulary.
-#=======================================================
+# Serivo
+
+Serivo is a Python application designed to help users learn German vocabulary, phrases, and passages using a MySQL database.
+
+## Features
+
+- Store German and English vocabulary.
+- Manage word translations.
+- Store phrases and text passages.
+- Import vocabulary from JSON files.
+- Validate imported vocabulary data.
+- Prevent duplicate words and translations.
+- Use database transactions to protect data integrity.
+
+## Technologies
+
+- Python
+- MySQL 8.4
+- Docker and Docker Compose
+- MySQL Connector/Python
+- pandas
+- pytest
+- Ruff
+- uv
+
+## Requirements
+
+Before installing Serivo, make sure you have:
+
+- Python
+- Docker
+- Docker Compose
+- [uv](https://docs.astral.sh/uv/)
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/DasSubhasish/Serivo.git
+cd Serivo
+```
+
+Install the Python dependencies:
+
+For normal usage:
+
+```bash
+uv sync
+```
+
+For development and testing:
+
+```bash
+uv sync --extra dev
+```
+
+Both commands create a virtual environment (if one doesn't already exist) and install the required dependencies. The development option additionally installs pytest and Ruff.
+
 
 ## Configuration
 
-1. Copy the example environment file:
+Create your local environment file:
 
 ```bash
 cp .env.example .env
+```
 
-2. Edit .env and add your MySQL credentials
+Edit `.env` and configure your MySQL credentials:
 
-## Database
+```env
+MYSQL_HOST=127.0.0.1
+MYSQL_USER=root
+MYSQL_PASSWORD=your_mysql_password
+MYSQL_DATABASE=serivo
+```
 
-Serivo currently uses MySQL for vocabulary and passage data.
+Replace `your_mysql_password` with your own MySQL root password.
 
-### Requirements
+The `.env` file is used by both the Python application and Docker Compose.
 
-- MySQL 8.4
-- Docker
-- Python dependencies from `pyproject.toml`
+**Never commit your `.env` file or expose your database credentials.**
 
-### MySQL
+## Database Setup
 
-The development database runs in a Docker container.
+Serivo uses MySQL 8.4 running in Docker.
 
-Database name:
+### 1. Start MySQL
+
+Create a Docker volume for persistent database storage:
+
+```bash
+docker volume create serivo-data
+```
+
+Start the MySQL container:
+
+```bash
+docker compose up -d
+```
+
+Docker Compose creates the MySQL container using the configuration in `compose.yaml`.
+
+The database is accessible locally on port `3306`.
+
+### 2. Create the database and tables
+
+First, copy the SQL files into the running container:
+
+```bash
+docker cp database/schema.sql serivo-db:/tmp/schema.sql
+docker cp database/sample_data.sql serivo-db:/tmp/sample_data.sql
+```
+
+Now connect to MySQL:
+
+```bash
+docker exec -it serivo-db mysql -u root -p
+```
+
+Enter your MySQL root password.
+
+Create the database and execute the schema:
+
+```sql
+CREATE DATABASE IF NOT EXISTS serivo;
+USE serivo;
+
+SOURCE /tmp/schema.sql;
+```
+
+Optionally, load the sample data:
+
+```sql
+SOURCE /tmp/sample_data.sql;
+```
+
+You can now exit MySQL:
+
+```sql
+exit
+```
+
+The database is ready for Serivo.
+
+**Notes:**
+- Sample data is optional. It provides example vocabulary, phrases, translations, and word-to-phrase relationships.
+- These instructions are intended for a fresh database. If you already have Serivo tables in your database, do not execute `schema.sql` again, as it may cause errors.
+
+## Running Serivo
+
+Make sure the MySQL container is running:
+
+```bash
+docker compose up -d
+```
+
+Start the application:
+
+```bash
+uv run serivo
+```
+
+Alternatively, activate the virtual environment and run the command directly:
+
+```bash
+source .venv/bin/activate
 serivo
+```
 
-The MySQL server is exposed locally on port 3306.
+## Learning Data
 
-The database must contain the tables required by Serivo, including:
+Serivo includes an ODS spreadsheet containing example learning material.
 
-- words
-- word_translations
-- passages
-- passage_translations
-- passage_vocabulary
-- phrases
-- phrase_translations
-- word_phrases
+File location:
 
-## Database Data Conventions
+`data/data_xlsx.ods`
 
-When adding data manually to the database, follow these conventions.
+The spreadsheet contains:
 
-### Word translations
+- Vocabulary
+- Phrases
+- Text passages
 
-In `word_translations`:
+It provides example learning content for the project.
 
-- `word_id` = word in any language other than English
-- `translated_word_id` = English word
+## JSON Vocabulary Import
 
-Always insert word translations in **other language -> English** direction.
+Serivo supports importing vocabulary from JSON files.
 
-In phrase_translations:
+### JSON format
+The JSON file must contain:
 
-phrase_id = phrase in any language other than English
-translated_phrase_id = English phrase
+  - source_language: Language code of the original words.
+  - target_language: Language code of the translations.
+  - words: A list of words, each containing a word and a list of translations.
+  - topic (optional): A topic describing the vocabulary.
 
-Always insert phrase translations in **other language -> English** direction.
+Example:
 
-In passage_translations:
+```json
+{
+  "topic": "Travel",
+  "source_language": "de",
+  "target_language": "en",
+  "words": [
+    {
+      "word": "der Bahnhof",
+      "translations": ["train station"]
+    },
+    {
+      "word": "reisen",
+      "translations": ["to travel"]
+    }
+  ]
+}
+```
 
-passage_id = passage in language other than English
-translated_passage_id = English passage
+The `topic` field is optional.
 
-Always insert passage translations in **other -> English** direction.
+Each word must have at least one translation.
 
-In passage_vocabulary:
+Serivo validates the JSON data and imports the vocabulary and its
+translations into MySQL.
 
-passage_id = the passage being studied
-word_id = a vocabulary word in the same language as the passage
+Save the JSON file locally, then start Serivo and select Import vocabulary
+from JSON from the menu. Enter the path to your JSON file when prompted.
 
-Therefore:
+## Database Structure
 
-For a German passage, insert German vocabulary.
-For an English passage, insert English vocabulary.
+Serivo currently uses eight tables:
 
+- `words`
+- `word_translations`
+- `passages`
+- `passage_translations`
+- `passage_vocabulary`
+- `phrases`
+- `phrase_translations`
+- `word_phrases`
 
-### Python connection
+The database schema is available in:
 
-The Python application connects to the local MySQL server through `database.py`.
+`database/schema.sql`
 
-The database credentials are stored in the local .env file and must not be
-committed to the repository. See .env.example.
+Sample database data is available in:
+
+`database/sample_data.sql`
+
+## Development and Testing
+
+Run the automated tests:
+
+```bash
+uv run pytest -v
+```
+
+Run Ruff checks:
+
+```bash
+uv run ruff check .
+```
+
+Check code formatting:
+
+```bash
+uv run ruff format --check .
+```
