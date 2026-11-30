@@ -126,7 +126,7 @@ docker cp database/sample_data.sql serivo-db:/tmp/sample_data.sql
 Now connect to MySQL:
 
 ```bash
-docker exec -it serivo-db mysql -u root -p
+docker exec -it serivo-db mysql --default-character-set=utf8mb4 -u root -p
 ```
 
 Enter your MySQL root password.
