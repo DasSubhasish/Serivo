@@ -16,14 +16,38 @@ def main():
 
     # ------------------------------------------
     log.info("Serivo started")
+
     try:
+        # Ask whether the user wants to import vocabulary.
+        while True:
+            choice = input(
+                """
+              Welcome to Serivo!
+              
+              Do you want to import vocabulary from a JSON file?
+              
+              [1] Yes
+              [0] No
+              
+              Choose an option: """
+            ).strip()
+
+            if choice == "1":
+                import_vocabulary_mode()
+                break
+
+            elif choice == "0":
+                break
+
+            else:
+                print("Invalid choice. Please select 1 or 0.")
+
         while True:
             mode = input(
                 """Choose mode:
   
     [1] Vocabulary
     [2] Passage
-    [3] Import vocabulary from JSON
     [0] Exit
     
     """
@@ -34,9 +58,6 @@ def main():
 
             elif mode == "2":
                 practice_passage_mode()
-
-            elif mode == "3":
-                import_vocabulary_mode()
 
             elif mode == "0":
                 log.info("Serivo exited")
@@ -370,21 +391,24 @@ def split_vocabulary_pairs(vocabulary_pairs):
 
 
 def import_vocabulary_mode():
-    file_path = input("Enter the JSON file path: ").strip()
 
-    if not file_path:
-        print("No file path provided.")
-        return
+    while True:
+        file_path = input("Enter the JSON file path: ").strip()
 
-    try:
-        import_vocabulary_file(file_path)
-        print("Vocabulary imported successfully!")
+        if not file_path:
+            print("No file path provided.")
+            continue
 
-    except FileNotFoundError:
-        print("File not found. Please check the file path.")
+        try:
+            import_vocabulary_file(file_path)
+            print("Vocabulary imported successfully!")
+            return True
 
-    except ValueError as exc:
-        print(f"Invalid JSON data: {exc}")
+        except FileNotFoundError:
+            print("File not found. Please check the file path.")
+
+        except (ValueError, TypeError) as exc:
+            print(f"Invalid JSON data: {exc}")
 
 
 if __name__ == "__main__":
