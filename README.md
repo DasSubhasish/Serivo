@@ -18,7 +18,7 @@ Serivo is a Python application designed to help users learn German vocabulary, p
 - MySQL 8.4
 - Docker and Docker Compose
 - MySQL Connector/Python
-- pandas
+- python-dotenv
 - pytest
 - Ruff
 - uv
@@ -179,21 +179,6 @@ source .venv/bin/activate
 serivo
 ```
 
-## Learning Data
-
-Serivo includes an ODS spreadsheet containing example learning material.
-
-File location:
-
-`data/data_xlsx.ods`
-
-The spreadsheet contains:
-
-- Vocabulary
-- Phrases
-- Text passages
-
-It provides example learning content for the project.
 
 ## JSON Vocabulary Import
 
@@ -234,8 +219,15 @@ Each word must have at least one translation.
 Serivo validates the JSON data and imports the vocabulary and its
 translations into MySQL.
 
-Save the JSON file locally, then start Serivo and select Import vocabulary
-from JSON from the menu. Enter the path to your JSON file when prompted.
+Save your JSON file locally and start Serivo.
+
+At startup, the application asks whether you want to import vocabulary
+from a JSON file.
+
+- Choose `1` to import vocabulary.
+- Choose `0` to skip importing and continue to the learning menu.
+
+If you choose `1`, enter the path to your JSON file when prompted.
 
 ## Database Structure
 
