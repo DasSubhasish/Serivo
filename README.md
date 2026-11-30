@@ -70,6 +70,7 @@ Edit `.env` and configure your MySQL credentials:
 
 ```env
 MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
 MYSQL_USER=root
 MYSQL_PASSWORD=your_mysql_password
 MYSQL_DATABASE=serivo
@@ -101,9 +102,19 @@ docker compose up -d
 
 Docker Compose creates the MySQL container using the configuration in `compose.yaml`.
 
-The database is accessible locally on port `3306`.
 
 ### 2. Create the database and tables
+
+**Note: First-time setup only.**
+
+Follow the database creation and schema instructions
+once. On subsequent runs, you only need to start the MySQL container using
+```
+docker compose up -d
+```
+Do not execute the schema or sample data scripts again.
+
+The database is accessible locally on port `3306`.
 
 First, copy the SQL files into the running container:
 
@@ -115,7 +126,7 @@ docker cp database/sample_data.sql serivo-db:/tmp/sample_data.sql
 Now connect to MySQL:
 
 ```bash
-docker exec -it serivo-db mysql -u root -p
+docker exec -it serivo-db mysql --default-character-set=utf8mb4 -u root -p
 ```
 
 Enter your MySQL root password.
