@@ -1,4 +1,3 @@
-# from . import data_loader as dl
 import logging
 import random
 import time
@@ -72,10 +71,6 @@ def main():
 
 
 def practice_vocabulary_mode():
-
-    # reading from .ods file
-    # file = dl.get_datafile()
-    # vocab = dl.load_data(file, "Vocab_rand")
 
     # reading from MYSQL database
     vocabulary_pairs = db.fetch_vocabulary()
@@ -252,8 +247,6 @@ def german2english(german, english):
 
 
 def practice_passage_mode():
-    # file = dl.get_datafile()
-    # passages = dl.load_data(file, "Passages")
 
     while True:
         direction = input(
