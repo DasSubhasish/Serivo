@@ -15,8 +15,6 @@ license = "MIT"
 dependencies = [
     "mysql-connector-python",
     "python-dotenv",
-    "pandas",
-    "odfpy",
 ]
 
 [project.optional-dependencies]
