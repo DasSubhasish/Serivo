@@ -192,14 +192,6 @@ def query_a_vocab_pairs_id(cursor, word_id):
     return cursor.fetchall()
 
 
-def query_words(cursor):
-    query = """
-    SELECT id, word, language FROM words
-  """
-    cursor.execute(query)
-    return cursor.fetchall()
-
-
 def fetch_word_phrases(word_id):
     conn = get_connection()
     cursor = conn.cursor()
