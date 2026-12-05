@@ -73,7 +73,12 @@ def main():
 def practice_vocabulary_mode():
 
     # reading from MYSQL database
-    vocabulary_pairs = db.fetch_vocabulary()
+    source_language, target_language = get_direction()
+
+    if source_language is None:
+        return
+
+    vocabulary_pairs = db.fetch_vocabulary(source_language, target_language)
     # ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
     tot_words = len(vocabulary_pairs)
@@ -93,7 +98,19 @@ def practice_vocabulary_mode():
             elif menu_opt == 1:
                 wstart = 1
                 wstop = tot_words
-                get_direction(vocabulary_pairs, wstart, wstop)
+                rounds, phrase_choice = get_practice_settings()
+
+                random_practice(
+                    vocabulary_pairs,
+                    english2german if source_language == "en" else german2english,
+                    phrase_choice,
+                    source_language,
+                    target_language,
+                    wstart,
+                    wstop,
+                    rounds,
+                )
+
             elif menu_opt == 2:
                 wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
                 while (wstop <= wstart) or (wstop > tot_words):
@@ -101,14 +118,26 @@ def practice_vocabulary_mode():
                     wstart, wstop = map(
                         int, input(" Try again <start> <end>: ").split()
                     )
-                get_direction(vocabulary_pairs, wstart, wstop)
+                rounds, phrase_choice = get_practice_settings()
+
+                random_practice(
+                    vocabulary_pairs,
+                    english2german if source_language == "en" else german2english,
+                    phrase_choice,
+                    source_language,
+                    target_language,
+                    wstart,
+                    wstop,
+                    rounds,
+                )
+
             else:
                 continue
         except ValueError:
             print("Invalid choice")
 
 
-def get_direction(vocabulary_pairs, wstart, wstop):
+def get_direction():
 
     while True:
         direction = input(
@@ -118,53 +147,60 @@ def get_direction(vocabulary_pairs, wstart, wstop):
     [0] Exit
     """
         )
+
         try:
             direction = int(direction)
+
             if direction == 0:
-                return
+                return None, None
             elif direction == 1:
-                display_function = english2german
+                return "en", "de"
             elif direction == 2:
-                display_function = german2english
+                return "de", "en"
             else:
                 print("Invalid choice")
-                continue
+
         except ValueError:
             print("Invalid choice")
-            continue
 
-        while True:
-            round_choice = input("""Choose repetitions (1/2/3/...): """)
-            try:
-                rounds = int(round_choice)
 
-                if rounds <= 0:
-                    print("Invalid choice: must be greater than 0")
-                    continue
+def get_practice_settings():
 
-                break
-            except ValueError:
-                print("Invalid choice: must be an integer")
+    while True:
+        round_choice = input("Choose repetitions (1/2/3/...): ")
 
-        while True:
-            phrase_choice = input(
-                """What would you like to see Phrases also? y/n
-      """
-            )
-            phrase_choice = phrase_choice.casefold()
-            if phrase_choice not in ["yes", "y", "no", "n"]:
-                print("Invalid choice: must be yes/no/y/n")
+        try:
+            rounds = int(round_choice)
+
+            if rounds <= 0:
+                print("Invalid choice: must be greater than 0")
                 continue
 
             break
 
-        random_practice(
-            vocabulary_pairs, display_function, phrase_choice, wstart, wstop, rounds
-        )
+        except ValueError:
+            print("Invalid choice: must be an integer")
+
+    while True:
+        phrase_choice = input(
+            "What would you like to see Phrases also? y/n: "
+        ).casefold()
+
+        if phrase_choice in ["yes", "y", "no", "n"]:
+            return rounds, phrase_choice
+
+        print("Invalid choice: must be yes/no/y/n")
 
 
 def random_practice(
-    vocabulary_pairs, display_function, phrase_choice, wstart=1, wstop=1, rounds=5
+    vocabulary_pairs,
+    display_function,
+    phrase_choice,
+    source_language,
+    target_language,
+    wstart=1,
+    wstop=1,
+    rounds=5,
 ):
 
     indices = list(range(wstart - 1, wstop))
@@ -187,16 +223,11 @@ def random_practice(
 
             # reading from list of tuples (for mysql)
             for index in indices:
-                ger, eng = vocabs[index]
-                if display_function == english2german:
-                    display_function(eng, ger)
-                elif display_function == german2english:
-                    display_function(ger, eng)
-                else:
-                    print("Problem in display function")
-                    return
-
-                phrases = db.fetch_word_phrases(ids[index][0])
+                source_word, target_word = vocabs[index]
+                display_function(source_word, target_word)
+                phrases = db.fetch_word_phrases(
+                    ids[index][0], source_language, target_language
+                )
                 for phrase_def_lang, phrase_other_lang in phrases:
                     print(f" {phrase_def_lang} - {phrase_other_lang}")
 
@@ -216,14 +247,8 @@ def random_practice(
 
             # reading from list of tuples (for mysql)
             for index in indices:
-                ger, eng = vocabs[index]
-                if display_function == english2german:
-                    display_function(eng, ger)
-                elif display_function == german2english:
-                    display_function(ger, eng)
-                else:
-                    print("Problem in display function")
-                    return
+                source_word, target_word = vocabs[index]
+                display_function(source_word, target_word)
 
 
 def english2german(english, german):
@@ -268,10 +293,12 @@ def practice_passage_mode():
 def get_passage(direction):
     if direction == 1:
         lang = "en"
+        other_language = "de"
         titles = db.fetch_passage_titles(lang)
         display_function = english2german
     elif direction == 2:
         lang = "de"
+        other_language = "en"
         titles = db.fetch_passage_titles(lang)
         display_function = german2english
     else:
@@ -312,7 +339,9 @@ def get_passage(direction):
                                 print(f" {other_lang} - {default_lang}")
 
                                 if display_choice == 2:
-                                    phrases = db.fetch_word_phrases(word_id)
+                                    phrases = db.fetch_word_phrases(
+                                        word_id, lang, other_language
+                                    )
                                     for phrase_def_lang, phrase_other_lang in phrases:
                                         print(
                                             f" {phrase_def_lang} - {phrase_other_lang}"
@@ -328,7 +357,9 @@ def get_passage(direction):
                                 print(f" {default_lang} - {other_lang}")
 
                                 if display_choice == 2:
-                                    phrases = db.fetch_word_phrases(word_id)
+                                    phrases = db.fetch_word_phrases(
+                                        word_id, lang, other_language
+                                    )
                                     for phrase_def_lang, phrase_other_lang in phrases:
                                         print(
                                             f" {phrase_def_lang} - {phrase_other_lang}"

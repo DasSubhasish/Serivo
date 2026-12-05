@@ -142,29 +142,33 @@ def query_passage_pairs_id(cursor, pid, lang):
     return cursor.fetchall()
 
 
-def fetch_vocabulary():
+def fetch_vocabulary(source_language, target_language):
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        return query_vocab_pairs(cursor)
+        return query_vocab_pairs(cursor, source_language, target_language)
     finally:
         cursor.close()
         conn.close()
 
 
-def query_vocab_pairs(cursor):
+def query_vocab_pairs(cursor, source_language, target_language):
     query = """
-   SELECT
-     w1.id,
-     w2.id,
-     w1.word,
-     w2.word
-   FROM word_translations AS wt
-   JOIN words AS w1 ON wt.word_id = w1.id
-   JOIN words AS w2 ON wt.translated_word_id = w2.id
+        SELECT
+            source.id,
+            target.id,
+            source.word,
+            target.word
+        FROM word_translations AS wt
+        JOIN words AS source
+            ON source.id IN (wt.word_id, wt.translated_word_id)
+        JOIN words AS target
+            ON target.id IN (wt.word_id, wt.translated_word_id)
+        WHERE source.language = %s
+          AND target.language = %s
   """
-    cursor.execute(query)
+    cursor.execute(query, (source_language, target_language))
     return cursor.fetchall()
 
 
@@ -192,31 +196,39 @@ def query_a_vocab_pairs_id(cursor, word_id):
     return cursor.fetchall()
 
 
-def fetch_word_phrases(word_id):
+def fetch_word_phrases(word_id, source_language, target_language):
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        return query_word_phrases(cursor, word_id)
+        return query_word_phrases(cursor, word_id, source_language, target_language)
     finally:
         cursor.close()
         conn.close()
 
 
 # def query_word_phrases(cursor, word_id_ln1, word_id_ln2):
-def query_word_phrases(cursor, word_id):
+def query_word_phrases(cursor, word_id, source_language, target_language):
     query = """
     SELECT
-      p1.phrase,
-      p2.phrase
+        source_phrase.phrase,
+        target_phrase.phrase
     FROM word_phrases AS wp
-    JOIN word_translations as wt ON (wp.word_id = wt.word_id
-        OR wp.word_id = wt.translated_word_id)
-    JOIN phrases AS p1 ON wp.phrase_id = p1.id
-    JOIN phrase_translations AS pt ON p1.id = pt.phrase_id
-    JOIN phrases AS p2 ON pt.translated_phrase_id = p2.id
-    WHERE wt.word_id = %s OR wt.translated_word_id = %s
-  """
+    JOIN word_translations AS wt
+        ON wp.word_id IN (wt.word_id, wt.translated_word_id)
+        AND (wt.word_id = %s OR wt.translated_word_id = %s)
+    JOIN phrase_translations AS pt
+        ON wp.phrase_id IN (pt.phrase_id, pt.translated_phrase_id)
+    JOIN phrases AS source_phrase
+        ON source_phrase.id IN (pt.phrase_id, pt.translated_phrase_id)
+        AND source_phrase.language = %s
+    JOIN phrases AS target_phrase
+        ON target_phrase.id IN (pt.phrase_id, pt.translated_phrase_id)
+        AND target_phrase.language = %s
+    """
 
-    cursor.execute(query, (word_id, word_id))
+    cursor.execute(
+        query,
+        (word_id, word_id, source_language, target_language),
+    )
     return cursor.fetchall()
