@@ -2,7 +2,7 @@
 #-------------------------------
 CREATE TABLE words (
     id INT NOT NULL AUTO_INCREMENT,
-    word VARCHAR(100) NOT NULL,
+    word VARCHAR(100) COLLATE utf8mb4_0900_as_ci NOT NULL,
     language VARCHAR(10) NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_words_word_language (word, language)
@@ -73,7 +73,7 @@ CREATE TABLE passage_vocabulary (
 #-------------------------------
 CREATE TABLE phrases (
     id INT NOT NULL AUTO_INCREMENT,
-    phrase VARCHAR(500) NOT NULL,
+    phrase VARCHAR(500) COLLATE utf8mb4_0900_as_ci NOT NULL,
     language VARCHAR(10) NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_phrases_phrase_language (phrase, language)

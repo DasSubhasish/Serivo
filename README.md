@@ -158,6 +158,24 @@ The database is ready for Serivo.
 - Sample data is optional. It provides example vocabulary, phrases, translations, and word-to-phrase relationships.
 - These instructions are intended for a fresh database. If you already have Serivo tables in your database, do not execute `schema.sql` again, as it may cause errors.
 
+### Updating an Existing Database
+
+If you already created the Serivo database before the collation update, run the following SQL commands to update the existing tables:
+
+```sql
+ALTER TABLE words
+MODIFY word VARCHAR(100)
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_0900_as_ci NOT NULL;
+
+ALTER TABLE phrases
+MODIFY phrase VARCHAR(500)
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_0900_as_ci NOT NULL;
+```
+
+These changes make word and phrase comparisons case-insensitive but accent-sensitive. For example, `Haus` and `haus` are treated as equal, while `schon` and `schön` are treated as different.
+
 ## Running Serivo
 
 Make sure the MySQL container is running:
