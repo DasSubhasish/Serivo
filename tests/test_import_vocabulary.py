@@ -1,8 +1,10 @@
 from unittest.mock import patch
 
 import pytest
+from pydantic import ValidationError
 
 from serivo.import_vocabulary import (
+    VocabularyData,
     import_vocabulary,
     validate_vocabulary,
 )
@@ -23,7 +25,8 @@ def valid_data():
 
 
 def test_validate_vocabulary_success(valid_data):
-    assert validate_vocabulary(valid_data) is True
+    result = validate_vocabulary(valid_data)
+    assert isinstance(result, VocabularyData)
 
 
 def test_validate_vocabulary_missing_fields():
@@ -32,7 +35,7 @@ def test_validate_vocabulary_missing_fields():
         "words": [],
     }
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         validate_vocabulary(data)
 
 
@@ -43,14 +46,28 @@ def test_validate_vocabulary_empty_words():
         "words": [],
     }
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
         validate_vocabulary(data)
 
 
 def test_validate_vocabulary_empty_translation(valid_data):
     valid_data["words"][0]["translations"] = [""]
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValidationError):
+        validate_vocabulary(valid_data)
+
+
+def test_validate_vocabulary_invalid_language(valid_data):
+    valid_data["source_language"] = "fr"
+
+    with pytest.raises(ValidationError):
+        validate_vocabulary(valid_data)
+
+
+def test_validate_vocabulary_same_languages(valid_data):
+    valid_data["target_language"] = "de"
+
+    with pytest.raises(ValidationError):
         validate_vocabulary(valid_data)
 
 
