@@ -1,6 +1,9 @@
+import json
 import logging
 import random
 import time
+
+from pydantic import ValidationError
 
 from . import database as db
 from . import logger
@@ -415,24 +418,28 @@ def split_vocabulary_pairs(vocabulary_pairs):
 
 
 def import_vocabulary_mode():
-
     while True:
-        file_path = input("Enter the JSON file path: ").strip()
+        file_path = input("Enter the JSON file path (or 0 to cancel): ")
 
-        if not file_path:
-            print("No file path provided.")
-            continue
+        if file_path == "0":
+            print("Import cancelled.")
+            return
 
         try:
             import_vocabulary_file(file_path)
-            print("Vocabulary imported successfully!")
-            return True
 
         except FileNotFoundError:
-            print("File not found. Please check the file path.")
+            print(f"File not found: {file_path}")
 
-        except (ValueError, TypeError) as exc:
-            print(f"Invalid JSON data: {exc}")
+        except json.JSONDecodeError as exc:
+            print(f"Invalid JSON file: {exc}")
+
+        except ValidationError as exc:
+            print(f"Invalid vocabulary data:\n{exc}")
+
+        else:
+            print("Vocabulary imported successfully!")
+            return
 
 
 if __name__ == "__main__":

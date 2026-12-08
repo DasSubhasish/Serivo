@@ -1,7 +1,52 @@
 import json
+from enum import Enum
 from pathlib import Path
 
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
+
 from .database import get_connection
+
+
+class Language(str, Enum):
+    ENGLISH = "en"
+    GERMAN = "de"
+
+
+class WordEntry(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    word: str = Field(min_length=1, max_length=100)
+    translations: list[str] = Field(min_length=1)
+
+    @field_validator("translations")
+    @classmethod
+    def validate_translations(cls, values):
+        for value in values:
+            if not value:
+                raise ValueError("Translations must not be empty.")
+
+        return values
+
+
+class VocabularyData(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    topic: str | None = None
+    source_language: Language
+    target_language: Language
+    words: list[WordEntry] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_languages(self):
+        if self.source_language == self.target_language:
+            raise ValueError("Source and target languages must differ.")
+
+        return self
 
 
 def load_vocabulary_json(file_path):
@@ -14,48 +59,7 @@ def load_vocabulary_json(file_path):
 
 
 def validate_vocabulary(data):
-    required_fields = {
-        "source_language",
-        "target_language",
-        "words",
-    }
-
-    if not isinstance(data, dict):
-        raise TypeError("JSON must contain an object.")
-
-    if not required_fields.issubset(data):
-        raise ValueError("JSON is missing required fields.")
-
-    if not isinstance(data["words"], list):
-        raise TypeError("'words' must be a list.")
-
-    if not data["words"]:
-        raise ValueError("'words' must not be empty.")
-
-    for item in data["words"]:
-        if not isinstance(item, dict):
-            raise TypeError("Each word must be an object.")
-
-        if not isinstance(item.get("word"), str):
-            raise TypeError("Each word's 'word' field must be a string.")
-
-        if not item["word"].strip():
-            raise ValueError("Each word must have a non-empty 'word' value.")
-
-        if not isinstance(item.get("translations"), list):
-            raise TypeError("'translations' must be a list.")
-
-        if not item["translations"]:
-            raise ValueError("Each word must have at least one translation.")
-
-        for translation in item["translations"]:
-            if not isinstance(translation, str):
-                raise TypeError("Each translation must be a string.")
-
-            if not translation.strip():
-                raise ValueError("Translations must not be empty.")
-
-    return True
+    return VocabularyData.model_validate(data)
 
 
 def get_or_create_word(cursor, word, language):
@@ -92,23 +96,23 @@ def create_word_translation(cursor, word_id, translated_word_id):
 
 
 def import_vocabulary(data):
-    validate_vocabulary(data)
+    vocabulary = validate_vocabulary(data)
 
-    source_language = data["source_language"]
-    target_language = data["target_language"]
+    source_language = vocabulary.source_language.value
+    target_language = vocabulary.target_language.value
 
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        for item in data["words"]:
+        for item in vocabulary.words:
             word_id = get_or_create_word(
                 cursor,
-                item["word"],
+                item.word,
                 source_language,
             )
 
-            for translation in item["translations"]:
+            for translation in item.translations:
                 translated_word_id = get_or_create_word(
                     cursor,
                     translation,
