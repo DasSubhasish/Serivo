@@ -26,6 +26,8 @@ class WordEntry(BaseModel):
     @field_validator("translations")
     @classmethod
     def validate_translations(cls, values):
+        if len(values) != len(set(values)):
+            raise ValueError("Duplicate translations are not allowed.")
         for value in values:
             if not value:
                 raise ValueError("Translations must not be empty.")
