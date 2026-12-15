@@ -84,9 +84,9 @@ def practice_vocabulary_mode():
     vocabulary_pairs = db.fetch_vocabulary(source_language, target_language)
     # ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
-    tot_words = len(vocabulary_pairs)
+    tot_vocab_pairs = len(vocabulary_pairs)
 
-    print(f"We have a total of {tot_words} words for practice")
+    print(f"We have {tot_vocab_pairs} vocabulary pairs available for practice")
 
     while True:
         menu_opt = input(""" Choose to practice:
@@ -100,7 +100,7 @@ def practice_vocabulary_mode():
                 return
             elif menu_opt == 1:
                 wstart = 1
-                wstop = tot_words
+                wstop = tot_vocab_pairs
                 rounds, phrase_choice = get_practice_settings()
 
                 random_practice(
@@ -116,8 +116,8 @@ def practice_vocabulary_mode():
 
             elif menu_opt == 2:
                 wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
-                while (wstop <= wstart) or (wstop > tot_words):
-                    print(f"*Numbers must be between {1} and {tot_words}")
+                while (wstop <= wstart) or (wstop > tot_vocab_pairs):
+                    print(f"*Numbers must be between {1} and {tot_vocab_pairs}")
                     wstart, wstop = map(
                         int, input(" Try again <start> <end>: ").split()
                     )
