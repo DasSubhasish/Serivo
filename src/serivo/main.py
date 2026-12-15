@@ -1,6 +1,9 @@
+import json
 import logging
 import random
 import time
+
+from pydantic import ValidationError
 
 from . import database as db
 from . import logger
@@ -81,9 +84,9 @@ def practice_vocabulary_mode():
     vocabulary_pairs = db.fetch_vocabulary(source_language, target_language)
     # ids, vocabs = split_vocabulary_pairs(vocabulary_pairs)
 
-    tot_words = len(vocabulary_pairs)
+    tot_vocab_pairs = len(vocabulary_pairs)
 
-    print(f"We have a total of {tot_words} words for practice")
+    print(f"We have {tot_vocab_pairs} vocabulary pairs available for practice")
 
     while True:
         menu_opt = input(""" Choose to practice:
@@ -97,7 +100,7 @@ def practice_vocabulary_mode():
                 return
             elif menu_opt == 1:
                 wstart = 1
-                wstop = tot_words
+                wstop = tot_vocab_pairs
                 rounds, phrase_choice = get_practice_settings()
 
                 random_practice(
@@ -113,8 +116,8 @@ def practice_vocabulary_mode():
 
             elif menu_opt == 2:
                 wstart, wstop = map(int, input("Input numbers <start> <end>: ").split())
-                while (wstop <= wstart) or (wstop > tot_words):
-                    print(f"*Numbers must be between {1} and {tot_words}")
+                while (wstop <= wstart) or (wstop > tot_vocab_pairs):
+                    print(f"*Numbers must be between {1} and {tot_vocab_pairs}")
                     wstart, wstop = map(
                         int, input(" Try again <start> <end>: ").split()
                     )
@@ -415,24 +418,28 @@ def split_vocabulary_pairs(vocabulary_pairs):
 
 
 def import_vocabulary_mode():
-
     while True:
-        file_path = input("Enter the JSON file path: ").strip()
+        file_path = input("Enter the JSON file path (or 0 to cancel): ")
 
-        if not file_path:
-            print("No file path provided.")
-            continue
+        if file_path == "0":
+            print("Import cancelled.")
+            return
 
         try:
             import_vocabulary_file(file_path)
-            print("Vocabulary imported successfully!")
-            return True
 
         except FileNotFoundError:
-            print("File not found. Please check the file path.")
+            print(f"File not found: {file_path}")
 
-        except (ValueError, TypeError) as exc:
-            print(f"Invalid JSON data: {exc}")
+        except json.JSONDecodeError as exc:
+            print(f"Invalid JSON file: {exc}")
+
+        except ValidationError as exc:
+            print(f"Invalid vocabulary data:\n{exc}")
+
+        else:
+            print("Vocabulary imported successfully!")
+            return
 
 
 if __name__ == "__main__":
