@@ -15,51 +15,30 @@ log = logging.getLogger(__name__)
 
 
 def main():
-
-    # ------------------------------------------
     log.info("Serivo started")
 
     try:
-        # Ask whether the user wants to import vocabulary.
-        while True:
-            choice = input(
-                """
-              Welcome to Serivo!
-              
-              Do you want to import vocabulary from a JSON file?
-              
-              [1] Yes
-              [0] No
-              
-              Choose an option: """
-            ).strip()
-
-            if choice == "1":
-                import_vocabulary_mode()
-                break
-
-            elif choice == "0":
-                break
-
-            else:
-                print("Invalid choice. Please select 1 or 0.")
-
         while True:
             mode = input(
-                """Choose mode:
-  
-    [1] Vocabulary
-    [2] Passage
-    [0] Exit
-    
-    """
-            )
+                """
+Welcome to Serivo!
+
+[1] Vocabulary Practice
+[2] Passage Practice
+[3] Database Management
+[0] Exit
+
+Choose an option: """
+            ).strip()
 
             if mode == "1":
                 practice_vocabulary_mode()
 
             elif mode == "2":
                 practice_passage_mode()
+
+            elif mode == "3":
+                database_management_mode()
 
             elif mode == "0":
                 log.info("Serivo exited")
@@ -71,6 +50,55 @@ def main():
     except RuntimeError as exc:
         log.error(f"Database error: {exc}")
         raise SystemExit(1)
+
+
+def database_management_mode():
+    while True:
+        choice = input(
+            """
+Database Management
+
+[1] Import vocabulary from JSON
+[0] Back to main menu
+
+Choose an option: """
+        ).strip()
+
+        if choice == "1":
+            import_vocabulary_mode()
+
+        elif choice == "0":
+            return
+
+        else:
+            print("Invalid choice")
+
+
+def manage_translation_mode():
+    available_languages = {
+        language[0] for language in db.fetch_available_languages()
+    }
+
+    source_language, target_language = get_direction()
+
+    if source_language is None:
+        return
+
+    if (
+        source_language not in available_languages
+        or target_language not in available_languages
+    ):
+        print("The selected language pair is not available in the database.")
+        return
+
+    total, translated, untranslated = db.fetch_translation_status(
+        source_language, target_language
+    )
+
+    print(f"\nTranslation Status: {source_language} → {target_language}")
+    print(f"Total words: {total}")
+    print(f"Words with translations: {translated}")
+    print(f"Words without translations: {untranslated}")
 
 
 def practice_vocabulary_mode():
