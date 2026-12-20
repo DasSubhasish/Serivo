@@ -24,7 +24,7 @@ def valid_data():
                         "phrase": "zu Hause",
                         "translations": ["at home"],
                     }
-                 ],
+                ],
             }
         ],
     }
@@ -127,6 +127,7 @@ def test_import_vocabulary_commits_transaction(valid_data):
     assert fake_connection.closed is True
 
     assert len(fake_connection.fake_cursor.executed_queries) == 11
+
 
 def test_import_vocabulary_without_phrases(valid_data):
     valid_data["words"][0].pop("phrases")

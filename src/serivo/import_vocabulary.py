@@ -149,20 +149,20 @@ def import_vocabulary(data):
                     phrase_entry.phrase,
                     source_language,
                 )
-            
+
                 for translation in phrase_entry.translations:
                     translated_phrase_id = get_or_create_phrase(
                         cursor,
                         translation,
                         target_language,
                     )
-            
+
                     create_phrase_translation(
                         cursor,
                         phrase_id,
                         translated_phrase_id,
                     )
-            
+
                 create_word_phrase(cursor, word_id, phrase_id)
 
         conn.commit()
