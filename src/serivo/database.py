@@ -142,6 +142,65 @@ def query_passage_pairs_id(cursor, pid, lang):
     return cursor.fetchall()
 
 
+def query_available_languages(cursor):
+    query = """
+        SELECT DISTINCT language
+        FROM words
+        ORDER BY language
+    """
+    cursor.execute(query)
+    return cursor.fetchall()
+
+
+def fetch_available_languages():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        return query_available_languages(cursor)
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def query_untranslated_words(cursor, source_language, target_language):
+    query = """
+    SELECT
+        source.id,
+        source.word
+    FROM words AS source
+    WHERE source.language = %s
+    AND NOT EXISTS (
+        SELECT 1
+        FROM word_translations AS wt
+        JOIN words AS target
+            ON target.id = CASE
+                WHEN wt.word_id = source.id
+                THEN wt.translated_word_id
+                ELSE wt.word_id
+            END
+        WHERE (
+            wt.word_id = source.id
+            OR wt.translated_word_id = source.id
+        )
+        AND target.language = %s
+    )
+    ORDER BY source.word;
+    """
+    cursor.execute(query, (source_language, target_language))
+    return cursor.fetchall()
+
+
+def fetch_untranslated_words(source_language, target_language):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        return query_untranslated_words(cursor, source_language, target_language)
+    finally:
+        cursor.close()
+        conn.close()
+
+
 def fetch_vocabulary(source_language, target_language):
     conn = get_connection()
     cursor = conn.cursor()
@@ -194,6 +253,49 @@ def query_a_vocab_pairs_id(cursor, word_id):
 
     cursor.execute(query, (word_id, word_id))
     return cursor.fetchall()
+
+
+def fetch_translation_status(source_language, target_language):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        return query_translation_status(cursor, source_language, target_language)
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def query_translation_status(cursor, source_language, target_language):
+    query = """
+    SELECT
+        COUNT(*) AS total_words,
+        SUM(has_translation) AS translated_words,
+        SUM(NOT has_translation) AS untranslated_words
+    FROM (
+        SELECT
+            source.id,
+            EXISTS (
+                SELECT 1
+                FROM word_translations AS wt
+                JOIN words AS target
+                    ON target.id = CASE
+                        WHEN wt.word_id = source.id
+                        THEN wt.translated_word_id
+                        ELSE wt.word_id
+                    END
+                WHERE (
+                    wt.word_id = source.id
+                    OR wt.translated_word_id = source.id
+                )
+                AND target.language = %s
+            ) AS has_translation
+        FROM words AS source
+        WHERE source.language = %s
+    ) AS translation_status;
+    """
+    cursor.execute(query, (target_language, source_language))
+    return cursor.fetchone()
 
 
 def fetch_word_phrases(word_id, source_language, target_language):

@@ -221,3 +221,61 @@ def create_word_phrase(cursor, word_id, phrase_id):
     """
 
     cursor.execute(query, (word_id, phrase_id))
+
+
+def update_translations(data):
+    vocabulary = validate_vocabulary(data)
+
+    source_language = vocabulary.source_language.value
+    target_language = vocabulary.target_language.value
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    updated_words = 0
+    skipped_words = 0
+
+    try:
+        for item in vocabulary.words:
+            cursor.execute(
+                """
+                SELECT id
+                FROM words
+                WHERE word = %s AND language = %s
+                """,
+                (item.word, source_language),
+            )
+
+            result = cursor.fetchone()
+
+            if not result:
+                skipped_words += 1
+                continue
+
+            word_id = result[0]
+
+            for translation in item.translations:
+                translated_word_id = get_or_create_word(
+                    cursor, translation, target_language
+                )
+
+                create_word_translation(cursor, word_id, translated_word_id)
+
+            updated_words += 1
+
+        conn.commit()
+
+        return updated_words, skipped_words
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def update_translations_from_file(file_path):
+    data = load_vocabulary_json(file_path)
+    return update_translations(data)
