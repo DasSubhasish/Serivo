@@ -7,7 +7,10 @@ from pydantic import ValidationError
 
 from . import database as db
 from . import logger
-from .import_vocabulary import import_vocabulary_file
+from .import_vocabulary import (
+    import_vocabulary_file,
+    update_translations_from_file,
+)
 
 # -----------------------------------------------------------------------------
 logger.configure_logging()
@@ -59,6 +62,7 @@ def database_management_mode():
 Database Management
 
 [1] Import vocabulary from JSON
+[2] Manage translations
 [0] Back to main menu
 
 Choose an option: """
@@ -66,6 +70,9 @@ Choose an option: """
 
         if choice == "1":
             import_vocabulary_mode()
+
+        elif choice == "2":
+            manage_translation_mode()
 
         elif choice == "0":
             return
@@ -75,9 +82,7 @@ Choose an option: """
 
 
 def manage_translation_mode():
-    available_languages = {
-        language[0] for language in db.fetch_available_languages()
-    }
+    available_languages = {language[0] for language in db.fetch_available_languages()}
 
     source_language, target_language = get_direction()
 
@@ -99,6 +104,64 @@ def manage_translation_mode():
     print(f"Total words: {total}")
     print(f"Words with translations: {translated}")
     print(f"Words without translations: {untranslated}")
+
+    if untranslated == 0:
+        print("All words have translations.")
+        return
+
+    choice = input(
+        "\n[1] View words without translations\n[0] Back\nChoose an option: "
+    ).strip()
+
+    if choice == "1":
+        words = db.fetch_untranslated_words(source_language, target_language)
+
+        print("\nWords without translations:")
+        for word_id, word in words:
+            print(f"[{word_id}] {word}")
+
+    elif choice == "0":
+        return
+
+    else:
+        print("Invalid choice")
+        return
+
+    choice = (
+        input("\nWould you like to update translations from a JSON file? (y/n): ")
+        .strip()
+        .casefold()
+    )
+
+    if choice in ("y", "yes"):
+        file_path = input("Enter JSON file path: ").strip()
+
+        updated, skipped = update_translations_from_file(file_path)
+
+        print(f"Words processed: {updated}")
+        print(f"Words skipped (not found): {skipped}")
+
+        # Fetch the updated status here
+        total, translated, untranslated = db.fetch_translation_status(
+            source_language, target_language
+        )
+
+        print("\nUpdated Translation Status:")
+        print(f"Total words: {total}")
+        print(f"Words with translations: {translated}")
+        print(f"Words without translations: {untranslated}")
+
+        if untranslated > 0:
+            words = db.fetch_untranslated_words(source_language, target_language)
+
+            print("\nRemaining words without translations:")
+            for word_id, word in words:
+                print(f"[{word_id}] {word}")
+        else:
+            print("\nAll words now have translations.")
+
+    elif choice not in ("n", "no"):
+        print("Invalid choice")
 
 
 def practice_vocabulary_mode():

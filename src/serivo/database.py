@@ -163,6 +163,44 @@ def fetch_available_languages():
         conn.close()
 
 
+def query_untranslated_words(cursor, source_language, target_language):
+    query = """
+    SELECT
+        source.id,
+        source.word
+    FROM words AS source
+    WHERE source.language = %s
+    AND NOT EXISTS (
+        SELECT 1
+        FROM word_translations AS wt
+        JOIN words AS target
+            ON target.id = CASE
+                WHEN wt.word_id = source.id
+                THEN wt.translated_word_id
+                ELSE wt.word_id
+            END
+        WHERE (
+            wt.word_id = source.id
+            OR wt.translated_word_id = source.id
+        )
+        AND target.language = %s
+    )
+    ORDER BY source.word;
+    """
+    cursor.execute(query, (source_language, target_language))
+    return cursor.fetchall()
+
+
+def fetch_untranslated_words(source_language, target_language):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        return query_untranslated_words(cursor, source_language, target_language)
+    finally:
+        cursor.close()
+        conn.close()
+
+
 def fetch_vocabulary(source_language, target_language):
     conn = get_connection()
     cursor = conn.cursor()
@@ -222,12 +260,11 @@ def fetch_translation_status(source_language, target_language):
     cursor = conn.cursor()
 
     try:
-        return query_translation_status(
-            cursor, source_language, target_language
-        )
+        return query_translation_status(cursor, source_language, target_language)
     finally:
         cursor.close()
         conn.close()
+
 
 def query_translation_status(cursor, source_language, target_language):
     query = """
@@ -297,5 +334,3 @@ def query_word_phrases(cursor, word_id, source_language, target_language):
         (word_id, word_id, source_language, target_language),
     )
     return cursor.fetchall()
-
-
