@@ -334,3 +334,142 @@ def query_word_phrases(cursor, word_id, source_language, target_language):
         (word_id, word_id, source_language, target_language),
     )
     return cursor.fetchall()
+
+
+def query_phrase_translation_status(cursor, source_language, target_language):
+    query = """
+    SELECT
+        COUNT(*) AS total_phrases,
+        SUM(has_translation) AS translated_phrases,
+        SUM(NOT has_translation) AS untranslated_phrases
+    FROM (
+        SELECT
+            source.id,
+            EXISTS (
+                SELECT 1
+                FROM phrase_translations AS pt
+                JOIN phrases AS target
+                    ON target.id = CASE
+                        WHEN pt.phrase_id = source.id
+                        THEN pt.translated_phrase_id
+                        ELSE pt.phrase_id
+                    END
+                WHERE (
+                    pt.phrase_id = source.id
+                    OR pt.translated_phrase_id = source.id
+                )
+                AND target.language = %s
+            ) AS has_translation
+        FROM phrases AS source
+        WHERE source.language = %s
+    ) AS translation_status;
+    """
+    cursor.execute(query, (target_language, source_language))
+    return cursor.fetchone()
+
+
+def fetch_phrase_translation_status(source_language, target_language):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        return query_phrase_translation_status(cursor, source_language, target_language)
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def query_untranslated_phrases(cursor, source_language, target_language):
+    query = """
+    SELECT
+        source.id,
+        source.phrase
+    FROM phrases AS source
+    WHERE source.language = %s
+    AND NOT EXISTS (
+        SELECT 1
+        FROM phrase_translations AS pt
+        JOIN phrases AS target
+            ON target.id = CASE
+                WHEN pt.phrase_id = source.id
+                THEN pt.translated_phrase_id
+                ELSE pt.phrase_id
+            END
+        WHERE (
+            pt.phrase_id = source.id
+            OR pt.translated_phrase_id = source.id
+        )
+        AND target.language = %s
+    )
+    ORDER BY source.phrase;
+    """
+    cursor.execute(query, (source_language, target_language))
+    return cursor.fetchall()
+
+
+def fetch_untranslated_phrases(source_language, target_language):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        return query_untranslated_phrases(cursor, source_language, target_language)
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def query_existing_phrase_translations(
+    cursor, phrases, source_language, target_language
+):
+    query = """
+        SELECT
+            source.id,
+            source.phrase,
+            target.phrase
+        FROM phrases AS source
+        JOIN phrase_translations AS pt
+            ON source.id IN (pt.phrase_id, pt.translated_phrase_id)
+        JOIN phrases AS target
+            ON target.id = CASE
+                WHEN pt.phrase_id = source.id
+                THEN pt.translated_phrase_id
+                ELSE pt.phrase_id
+            END
+        WHERE source.phrase IN (%s)
+          AND source.language = %s
+          AND target.language = %s
+    """
+
+    placeholders = ", ".join(["%s"] * len(phrases))
+
+    query = query.replace("%s", placeholders, 1)
+
+    cursor.execute(
+        query,
+        (*phrases, source_language, target_language),
+    )
+
+    return cursor.fetchall()
+
+
+def fetch_existing_phrase_translations(phrases, source_language, target_language):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        return query_existing_phrase_translations(
+            cursor, phrases, source_language, target_language
+        )
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def query_delete_phrase_translations(cursor, phrase_id, target_language):
+    query = """
+       DELETE pt
+       FROM phrase_translations AS pt
+       JOIN phrases AS translated
+           ON translated.id = pt.translated_phrase_id
+       WHERE pt.phrase_id = %s
+       AND translated.language = %s
+    """
+    cursor.execute(query, (phrase_id, target_language))
+    return cursor.rowcount

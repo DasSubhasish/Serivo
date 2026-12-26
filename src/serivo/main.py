@@ -9,6 +9,7 @@ from . import database as db
 from . import logger
 from .import_vocabulary import (
     import_vocabulary_file,
+    update_phrases_from_file,
     update_translations_from_file,
 )
 
@@ -63,6 +64,7 @@ Database Management
 
 [1] Import vocabulary from JSON
 [2] Manage translations
+[3] Manage phrases
 [0] Back to main menu
 
 Choose an option: """
@@ -73,6 +75,9 @@ Choose an option: """
 
         elif choice == "2":
             manage_translation_mode()
+
+        elif choice == "3":
+            manage_phrase_mode()
 
         elif choice == "0":
             return
@@ -159,6 +164,84 @@ def manage_translation_mode():
                 print(f"[{word_id}] {word}")
         else:
             print("\nAll words now have translations.")
+
+    elif choice not in ("n", "no"):
+        print("Invalid choice")
+
+
+def manage_phrase_mode():
+
+    source_language, target_language = get_language_pair()
+
+    if source_language is None:
+        return
+
+    total, translated, untranslated = db.fetch_phrase_translation_status(
+        source_language, target_language
+    )
+
+    print(f"\nPhrase Translation Status: {source_language} → {target_language}")
+    print(f"Total phrases: {total}")
+    print(f"Phrases with translations: {translated}")
+    print(f"Phrases without translations: {untranslated}")
+
+    if untranslated > 0:
+        choice = input(
+            "\n[1] View phrases without translations\n[0] Back\nChoose an option: "
+        ).strip()
+
+        if choice == "1":
+            phrases = db.fetch_untranslated_phrases(source_language, target_language)
+
+            print("\nPhrases without translations:")
+            for phrase_id, phrase in phrases:
+                print(f"[{phrase_id}] {phrase}")
+
+        elif choice == "0":
+            return
+
+        else:
+            print("Invalid choice")
+            return
+
+    else:
+        print("All phrases have translations.")
+
+    choice = (
+        input(
+            "\nWould you like to update phrase translations from a JSON file? (y/n): "
+        )
+        .strip()
+        .casefold()
+    )
+
+    if choice in ("y", "yes"):
+        file_path = input("Enter JSON file path: ").strip()
+
+        processed, new_translations = update_phrases_from_file(
+            file_path, source_language, target_language
+        )
+
+        print(f"Phrase entries processed: {processed}")
+        print(f"New translation relationships added: {new_translations}")
+
+        total, translated, untranslated = db.fetch_phrase_translation_status(
+            source_language, target_language
+        )
+
+        print("\nUpdated Phrase Translation Status:")
+        print(f"Total phrases: {total}")
+        print(f"Phrases with translations: {translated}")
+        print(f"Phrases without translations: {untranslated}")
+
+        if untranslated > 0:
+            phrases = db.fetch_untranslated_phrases(source_language, target_language)
+
+            print("\nRemaining phrases without translations:")
+            for phrase_id, phrase in phrases:
+                print(f"[{phrase_id}] {phrase}")
+        else:
+            print("\nAll phrases now have translations.")
 
     elif choice not in ("n", "no"):
         print("Invalid choice")
@@ -531,6 +614,22 @@ def import_vocabulary_mode():
         else:
             print("Vocabulary imported successfully!")
             return
+
+
+def get_language_pair():
+    while True:
+        source_language = input("Enter source language code: ").strip().casefold()
+        target_language = input("Enter target language code: ").strip().casefold()
+
+        if not source_language or not target_language:
+            print("Language codes cannot be empty.")
+            continue
+
+        if source_language == target_language:
+            print("Source and target languages must differ.")
+            continue
+
+        return source_language, target_language
 
 
 if __name__ == "__main__":

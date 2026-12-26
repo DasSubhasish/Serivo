@@ -10,6 +10,7 @@ from pydantic import (
     model_validator,
 )
 
+from . import database as db
 from .database import get_connection
 
 
@@ -279,3 +280,115 @@ def update_translations(data):
 def update_translations_from_file(file_path):
     data = load_vocabulary_json(file_path)
     return update_translations(data)
+
+
+class PhraseUpdateData(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    phrases: list[PhraseEntry] = Field(min_length=1)
+
+
+def update_phrases(data, source_language, target_language):
+    vocabulary = PhraseUpdateData.model_validate(data)
+    phrases = [item.phrase for item in vocabulary.phrases]
+
+    existing_translations = db.fetch_existing_phrase_translations(
+        phrases, source_language, target_language
+    )
+
+    existing = {}
+
+    for phrase_id, phrase, translation in existing_translations:
+        if phrase not in existing:
+            existing[phrase] = []
+
+        existing[phrase].append(translation)
+
+    replace_existing = False
+
+    if existing:
+        print("\nExisting translations found:")
+
+        for item in vocabulary.phrases:
+            if item.phrase in existing:
+                print(f"\n{item.phrase}")
+                print("Current:")
+                for translation in existing[item.phrase]:
+                    print(f"  - {translation}")
+
+                print("New (from JSON):")
+                for translation in item.translations:
+                    print(f"  - {translation}")
+
+        choice = input(
+            "\nWhat would you like to do with these existing translations?\n"
+            "[1] Add new translations (keep existing ones)\n"
+            "[2] Replace existing translations with those from JSON\n"
+            "[0] Cancel\n"
+            "Choose an option: "
+        ).strip()
+
+        if choice == "0":
+            print("Operation cancelled.")
+            return 0, 0
+        if choice == "2":
+            print(
+                "\nWARNING: All existing translations for the listed phrases "
+                "will be replaced with the translations from the JSON file."
+            )
+
+            confirmation = (
+                input("Are you sure you want to proceed? (y/n): ").strip().casefold()
+            )
+
+            if confirmation not in ("y", "yes"):
+                print("Replacement cancelled.")
+                return 0, 0
+
+            replace_existing = True
+
+        elif choice not in ("1", "2"):
+            print("Invalid choice. Operation cancelled.")
+            return 0, 0
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    processed_phrases = 0
+    new_translations = 0
+
+    try:
+        for item in vocabulary.phrases:
+            phrase_id = get_or_create_phrase(cursor, item.phrase, source_language)
+
+            if replace_existing and item.phrase in existing:
+                db.query_delete_phrase_translations(cursor, phrase_id, target_language)
+
+            for translation in item.translations:
+                translated_phrase_id = get_or_create_phrase(
+                    cursor, translation, target_language
+                )
+
+                create_phrase_translation(cursor, phrase_id, translated_phrase_id)
+
+                if cursor.rowcount == 1:
+                    new_translations += 1
+
+            processed_phrases += 1
+
+        conn.commit()
+
+        return processed_phrases, new_translations
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def update_phrases_from_file(file_path, source_language, target_language):
+    data = load_vocabulary_json(file_path)
+    return update_phrases(data, source_language, target_language)
